@@ -47,6 +47,7 @@
     "materialsInventory": "Inventario de Materiales",
     "purchaseOrders": "Órdenes de Compra",
     "personnel": "Personal",
+    "hseq": "HSEQ",
     "expenses": "Gastos",
     "cashBoxes": "Cajas",
     "admin": "Administración",
@@ -653,6 +654,36 @@
         "en_curso": "En curso",
         "completado": "Completado",
         "atrasado": "Atrasado"
+      }
+    }
+  },
+  "hseq": {
+    "templates": {
+      "title": "Plantillas HSEQ",
+      "help": "Constructor de formatos del SG-SST: define los campos, el ámbito (empresa/contrato) y quién debe firmar cada formato. El código se asigna solo según el patrón [PREFIJO]-[TIPO]-[consecutivo].",
+      "newTemplate": "+ Nueva plantilla",
+      "viewEquivalence": "Ver tabla de equivalencia de códigos",
+      "noEquivalence": "Ninguna plantilla tiene un código anterior registrado.",
+      "name": "Nombre",
+      "description": "Descripción",
+      "scope": "Ámbito",
+      "scopes": { "empresa": "Empresa", "contrato": "Contrato", "ambos": "Ambos" },
+      "targetType": "Tipo",
+      "targetTypes": { "trabajador": "Por trabajador", "grupal": "Grupal", "documento": "Documento del sistema" },
+      "codeTipo": "Tipo de código",
+      "codeTipos": { "ft": "Formato diligenciable", "doc": "Documento del sistema", "pr": "Procedimiento" },
+      "code": "Código",
+      "legacyCode": "Código anterior (solo referencia)",
+      "periodicityDays": "Vigencia / periodicidad (días)",
+      "fieldsSchema": "Campos (JSON)",
+      "signerRoles": "Firmantes (JSON)",
+      "active": "Activa",
+      "invalidJson": "El JSON de campos o firmantes no es válido — revisa la sintaxis.",
+      "confirmDelete": "¿Eliminar la plantilla \"{{name}}\"? Solo se puede si no tiene registros creados con ella.",
+      "empty": "Sin plantillas registradas.",
+      "table": {
+        "code": "Código", "legacyCode": "Código anterior", "name": "Nombre", "scope": "Ámbito",
+        "targetType": "Tipo", "version": "Versión", "status": "Estado"
       }
     }
   },

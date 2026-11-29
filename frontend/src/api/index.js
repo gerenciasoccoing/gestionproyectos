@@ -53,6 +53,17 @@ export const laborParamsApi = {
   current: () => client.get('/labor-parameters/current').then((r) => r.data),
 };
 
+// Plantillas HSEQ (ver hseqTemplateController.js) — configuración a nivel de empresa, no
+// project-nested: crear/editar/eliminar exige Administrador (validado en el backend).
+export const hseqTemplatesApi = {
+  list: (params) => client.get('/hseq/templates', { params }).then((r) => r.data),
+  get: (id) => client.get(`/hseq/templates/${id}`).then((r) => r.data),
+  create: (data) => client.post('/hseq/templates', data).then((r) => r.data),
+  update: (id, data) => client.put(`/hseq/templates/${id}`, data).then((r) => r.data),
+  remove: (id) => client.delete(`/hseq/templates/${id}`),
+  codeEquivalence: () => client.get('/hseq/templates/code-equivalence').then((r) => r.data),
+};
+
 // Catálogo de EPS/fondos de pensión/ARL (ver socialSecurityProviderController.js): precargado con
 // las entidades colombianas más comunes, con opción de crear una nueva si no está en la lista.
 export const socialSecurityProvidersApi = {

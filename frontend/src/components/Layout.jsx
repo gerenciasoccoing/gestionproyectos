@@ -11,6 +11,7 @@ import LanguageSwitcher from './LanguageSwitcher';
 import {
   ProjectsIcon, QuotationsIcon, PriceBookIcon, ApuIcon, SuppliersIcon, ThirdPartiesIcon, InventoryIcon, AdminIcon,
   ExpensesIcon, CashBoxIcon, PurchaseOrdersIcon, MarketStudyIcon, PersonnelIcon, MenuIcon, LogoutIcon, WarehouseIcon,
+  HseqIcon,
 } from './NavIcons';
 
 // Ancho del sidebar expandido/colapsado (a íconos). Se comparte entre el <aside> y el spacer del
@@ -120,6 +121,9 @@ export default function Layout() {
             </HasFeature>
             <Can module="personal" action="view">
               <SidebarLink to="/personnel" label={t('nav.personnel')} icon={<PersonnelIcon />} collapsed={collapsed} />
+            </Can>
+            <Can module="hseq" action="view">
+              <SidebarLink to="/hseq" label={t('nav.hseq')} icon={<HseqIcon />} collapsed={collapsed} />
             </Can>
             <Can module="gastos" action="view">
               <SidebarLink to="/expenses" label={t('nav.expenses')} icon={<ExpensesIcon />} collapsed={collapsed} />

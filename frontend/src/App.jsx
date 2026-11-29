@@ -27,6 +27,8 @@ import PurchaseOrdersPage from './pages/execution/PurchaseOrdersPage';
 import PersonnelListPage from './pages/personnel/PersonnelListPage';
 import EmployeeDetailPage from './pages/personnel/EmployeeDetailPage';
 
+import HseqTemplatesPage from './pages/hseq/HseqTemplatesPage';
+
 import ExpensesPage from './pages/expenses/ExpensesPage';
 import DeliveryFinalPage from './pages/delivery/DeliveryFinalPage';
 import ProjectPaymentsPage from './pages/payments/ProjectPaymentsPage';
@@ -111,6 +113,8 @@ export default function App() {
 
         <Route path="personnel" element={<ProtectedRoute module="personal" action="view"><PersonnelListPage /></ProtectedRoute>} />
         <Route path="personnel/:employeeId" element={<ProtectedRoute module="personal" action="view"><EmployeeDetailPage /></ProtectedRoute>} />
+
+        <Route path="hseq" element={<ProtectedRoute module="hseq" action="view"><HseqTemplatesPage /></ProtectedRoute>} />
 
         <Route path="inventory" element={<ProtectedRoute module="inventario" action="view"><InventoryLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="catalog" replace />} />

@@ -47,6 +47,7 @@
     "materialsInventory": "Materials Inventory",
     "purchaseOrders": "Purchase Orders",
     "personnel": "Personnel",
+    "hseq": "HSEQ",
     "expenses": "Expenses",
     "cashBoxes": "Cash Boxes",
     "admin": "Administration",
@@ -653,6 +654,36 @@
         "en_curso": "In progress",
         "completado": "Completed",
         "atrasado": "Behind schedule"
+      }
+    }
+  },
+  "hseq": {
+    "templates": {
+      "title": "HSEQ Templates",
+      "help": "SG-SST form builder: define the fields, the scope (company/contract) and who must sign each format. The code is assigned automatically following the [PREFIX]-[TYPE]-[sequence] pattern.",
+      "newTemplate": "+ New template",
+      "viewEquivalence": "View code equivalence table",
+      "noEquivalence": "No template has a legacy code on record.",
+      "name": "Name",
+      "description": "Description",
+      "scope": "Scope",
+      "scopes": { "empresa": "Company", "contrato": "Contract", "ambos": "Both" },
+      "targetType": "Type",
+      "targetTypes": { "trabajador": "Per worker", "grupal": "Group", "documento": "System document" },
+      "codeTipo": "Code type",
+      "codeTipos": { "ft": "Fillable format", "doc": "System document", "pr": "Procedure" },
+      "code": "Code",
+      "legacyCode": "Legacy code (reference only)",
+      "periodicityDays": "Validity / periodicity (days)",
+      "fieldsSchema": "Fields (JSON)",
+      "signerRoles": "Signers (JSON)",
+      "active": "Active",
+      "invalidJson": "The fields or signers JSON isn't valid — check the syntax.",
+      "confirmDelete": "Delete template \"{{name}}\"? Only possible if it has no records created with it.",
+      "empty": "No templates registered.",
+      "table": {
+        "code": "Code", "legacyCode": "Legacy code", "name": "Name", "scope": "Scope",
+        "targetType": "Type", "version": "Version", "status": "Status"
       }
     }
   },
