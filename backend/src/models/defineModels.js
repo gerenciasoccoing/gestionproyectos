@@ -80,6 +80,9 @@ const modelDefiners = [
   require('./MaterialReturn'),
   require('./MaterialReturnLine'),
   require('./MaterialMovementAudit'),
+  require('./HseqTemplate'),
+  require('./HseqRecord'),
+  require('./HseqRecordSigner'),
 ];
 
 // Company (la tabla de empresas en sí), Permission (catálogo global fijo de permisos, no datos de

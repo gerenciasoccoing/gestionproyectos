@@ -1,0 +1,18 @@
+// Montado en /projects/:projectId/hseq/records (mergeParams:true) — ver el comentario de
+// hseqRecordController.js: mismo controlador que la ruta global, solo cambia el filtro.
+const router = require('express').Router({ mergeParams: true });
+const { authenticate } = require('../middleware/auth');
+const { requirePermission, requireProjectAccess } = require('../middleware/authorize');
+const { preventDuplicateSubmit } = require('../middleware/idempotency');
+const hseqRecordController = require('../controllers/hseqRecordController');
+
+router.use(authenticate, requireProjectAccess((r) => r.params.projectId), requirePermission('hseq', 'view'));
+
+router.get('/', hseqRecordController.list);
+router.get('/:id', hseqRecordController.get);
+router.post('/', requirePermission('hseq', 'create'), preventDuplicateSubmit, hseqRecordController.create);
+router.put('/:id', requirePermission('hseq', 'edit'), hseqRecordController.update);
+router.delete('/:id', requirePermission('hseq', 'delete'), hseqRecordController.remove);
+router.post('/:id/signers/:signerId/mark-signed', requirePermission('hseq', 'edit'), hseqRecordController.markSigned);
+
+module.exports = router;

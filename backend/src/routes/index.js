@@ -38,6 +38,8 @@ router.use('/material-issues', require('./materialIssueRoutes'));
 router.use('/material-returns', require('./materialReturnRoutes'));
 router.use('/material-kardex', require('./materialKardexRoutes'));
 router.use('/sign-material', require('./materialSignatureRoutes'));
+router.use('/hseq/templates', require('./hseqTemplateRoutes'));
+router.use('/hseq/records', require('./globalHseqRecordRoutes'));
 
 router.use('/projects', require('./projectRoutes'));
 router.use('/projects/:projectId/contracts', require('./contractRoutes'));
@@ -50,6 +52,7 @@ router.use('/projects/:projectId/schedule', require('./scheduleRoutes'));
 router.use('/projects/:projectId/purchase-orders', require('./purchaseOrderRoutes'));
 router.use('/projects/:projectId/market-studies', require('./marketStudyRoutes'));
 router.use('/projects/:projectId/employees', require('./employeeRoutes'));
+router.use('/projects/:projectId/hseq/records', require('./hseqRecordRoutes'));
 router.use('/projects/:projectId/expenses', require('./expenseRoutes'));
 router.use('/projects/:projectId/risks', require('./riskRoutes'));
 router.use('/projects/:projectId/reports', require('./reportRoutes'));

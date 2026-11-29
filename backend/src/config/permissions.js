@@ -36,6 +36,12 @@ const MODULES = [
   // "por defecto: Administrador y Gerente" sin impedir que se le dé a otro rol después desde
   // Administración > Roles.
   'gastos_admin',
+  // HSEQ (SG-SST): plantillas + registros, ver hseqTemplateController.js/hseqRecordController.js.
+  // Un solo módulo para las dos cosas (cero duplicación: misma implementación desde el menú
+  // principal, el proyecto y la ficha del trabajador) — crear/editar una PLANTILLA (el código, los
+  // campos) queda restringido a Administrador dentro del controlador mismo, no por un módulo
+  // separado, igual criterio que Administración > Roles ya restringe por req.user.isAdmin.
+  'hseq',
 ];
 
 const ACTIONS = ['view', 'create', 'edit', 'delete'];
@@ -109,6 +115,17 @@ const DEFAULT_ROLE_PERMISSIONS = {
     'terceros:view',
     'terceros:create',
     'terceros:edit',
+  ],
+  // Rol nuevo pedido en la especificación ("un nuevo rol 'hseq'") — visibilidad por proyecto igual
+  // que el resto (ver req.user.projectIds), sin 'hseq:delete' por defecto (mismo criterio
+  // conservador que el resto de roles no-admin: borrar queda para Administrador/Gerente, que ya lo
+  // reciben vía el flatMap de arriba).
+  hseq: [
+    'proyectos:view',
+    'personal:view',
+    'hseq:view',
+    'hseq:create',
+    'hseq:edit',
   ],
 };
 

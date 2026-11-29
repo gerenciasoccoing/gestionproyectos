@@ -39,6 +39,11 @@ module.exports = (sequelize) => {
     // Apagado por defecto: una empresa nueva no tiene ningún plus activo hasta que el operador se
     // lo active a mano.
     enabledFeatures: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    // Prefijo de la codificación de plantillas HSEQ ([PREFIJO]-[TIPO]-[consecutivo], ver
+    // hseqCodingService.js) — "se configura por empresa; por defecto es 'SST'" (especificación).
+    // Nullable con defaultValue en vez de NOT NULL: así una empresa ya existente que nunca lo tocó
+    // simplemente no tiene fila que backfillear (hseqCodingService.js ya cae a 'SST' si es null).
+    hseqCodePrefix: { type: DataTypes.STRING(10), allowNull: true, defaultValue: 'SST' },
   });
 
   return Company;

@@ -331,6 +331,7 @@ async function applyPostSyncFixups() {
   await dropLegacyMaterialNameUniqueIndex();
   await seedDefaultMaterialCategoryForExistingCompanies();
   await backfillMaterialCatalogDefaults();
+  await seedHseqRoleForExistingCompanies();
 
   await ensureAppDbRole();
   await applyRowLevelSecurity();
@@ -637,6 +638,9 @@ async function extendVoucherCounterKindEnum() {
     ALTER TYPE "enum_VoucherCounters_kind" ADD VALUE IF NOT EXISTS 'salida_material';
     ALTER TYPE "enum_VoucherCounters_kind" ADD VALUE IF NOT EXISTS 'devolucion_material';
     ALTER TYPE "enum_VoucherCounters_kind" ADD VALUE IF NOT EXISTS 'material_code';
+    ALTER TYPE "enum_VoucherCounters_kind" ADD VALUE IF NOT EXISTS 'hseq_tpl_ft';
+    ALTER TYPE "enum_VoucherCounters_kind" ADD VALUE IF NOT EXISTS 'hseq_tpl_doc';
+    ALTER TYPE "enum_VoucherCounters_kind" ADD VALUE IF NOT EXISTS 'hseq_tpl_pr';
   `);
 }
 
@@ -777,6 +781,49 @@ async function backfillMaterialsInventoryPermissions() {
         // eslint-disable-next-line no-await-in-loop
         await role.addPermissions(perms);
       }
+    });
+  }
+}
+
+// Módulo HSEQ: empresas creadas ANTES de este cambio no tienen ni el permiso 'hseq' ni el rol
+// 'hseq' en sí (a diferencia de backfillMaterialsInventoryPermissions, que solo agrega permisos a
+// roles que YA EXISTÍAN — 'hseq' es un rol nuevo, hay que crearlo). admin/gerente_proyecto reciben
+// el permiso 'hseq:*' igual que cualquier módulo nuevo (ver DEFAULT_ROLE_PERMISSIONS en
+// config/permissions.js); residente_obra/financiero/comercial NO lo reciben por defecto (mismo
+// criterio conservador ya usado para 'gastos_admin' y 'entrega_final').
+async function seedHseqRoleForExistingCompanies() {
+  const { ACTIONS, DEFAULT_ROLE_PERMISSIONS } = require('../config/permissions');
+  const companies = await Company.findAll();
+  for (const company of companies) {
+    // eslint-disable-next-line no-await-in-loop
+    await runInTransactionContext(company.id, null, async () => {
+      const hseqPermByAction = {};
+      for (const action of ACTIONS) {
+        // eslint-disable-next-line no-await-in-loop
+        const [perm] = await Permission.findOrCreate({ where: { module: 'hseq', action } });
+        hseqPermByAction[action] = perm;
+      }
+
+      for (const roleName of ['admin', 'gerente_proyecto']) {
+        // eslint-disable-next-line no-await-in-loop
+        const role = await Role.findOne({ where: { name: roleName, companyId: company.id } });
+        if (!role) continue;
+        // eslint-disable-next-line no-await-in-loop
+        await role.addPermissions(ACTIONS.map((a) => hseqPermByAction[a]));
+      }
+
+      // eslint-disable-next-line no-await-in-loop
+      const [hseqRole, created] = await Role.findOrCreate({ where: { name: 'hseq', companyId: company.id } });
+      if (created) console.log(`[${company.companyName}] Rol 'hseq' creado.`);
+      const perms = [];
+      for (const key of DEFAULT_ROLE_PERMISSIONS.hseq) {
+        const [moduleName, action] = key.split(':');
+        // eslint-disable-next-line no-await-in-loop
+        const [perm] = await Permission.findOrCreate({ where: { module: moduleName, action } });
+        perms.push(perm);
+      }
+      // eslint-disable-next-line no-await-in-loop
+      await hseqRole.addPermissions(perms);
     });
   }
 }

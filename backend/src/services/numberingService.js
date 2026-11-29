@@ -56,6 +56,14 @@ async function nextMaterialCode(transaction) {
   return `MAT-${String(value).padStart(4, '0')}`;
 }
 
+// Consecutivo de la codificación de plantillas HSEQ (ver hseqCodingService.js), uno POR TIPO
+// (ft/doc/pr) — kind nuevo cada uno, mismo criterio que el resto (ver VoucherCounter.js/
+// postSyncFixups.js#extendVoucherCounterKindEnum).
+const HSEQ_TIPO_TO_KIND = { ft: 'hseq_tpl_ft', doc: 'hseq_tpl_doc', pr: 'hseq_tpl_pr' };
+async function nextHseqTemplateNumber(codeTipo, transaction) {
+  return nextVoucherNumber(HSEQ_TIPO_TO_KIND[codeTipo], transaction);
+}
+
 // Primeros 3 dígitos de Project.contractNumber, para usar como prefijo visual en gastos/órdenes
 // de compra/contratos laborales/ingresos de caja AL MOMENTO DE CREARSE cada uno — null si el
 // proyecto no tiene número de contrato asignado (comportamiento sin cambios: se crea igual, solo
@@ -71,4 +79,5 @@ async function contractPrefixForProject(projectId, transaction) {
 module.exports = {
   nextExpenseNumber, nextIncomeNumber, contractPrefixForProject,
   nextTransferNumber, nextMaterialIssueNumber, nextMaterialReturnNumber, nextMaterialCode,
+  nextHseqTemplateNumber,
 };
