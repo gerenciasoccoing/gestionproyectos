@@ -41,6 +41,13 @@ module.exports = (sequelize) => {
     targetType: { type: DataTypes.ENUM(...TARGET_TYPES), allowNull: false },
     fieldsSchema: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
     signerRoles: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    // Texto fijo (legal/instructivo) que trae el formato original y no se diligencia — ej. la cita
+    // de la Resolución 4272 de 2021 en el permiso de alturas, o el párrafo de constancia/compromiso
+    // de la inducción (ver la especificación: "Reproduce fielmente... sus textos legales"). Se
+    // imprime arriba del formulario (instructionsText) o al final (footerText); ninguno es un
+    // `field` más porque no se diligencia por registro, es el mismo texto siempre.
+    instructionsText: { type: DataTypes.TEXT, allowNull: true },
+    footerText: { type: DataTypes.TEXT, allowNull: true },
     // Vigencia/periodicidad en días para las alertas de vencimiento (fase d) — null = sin
     // vigencia/no vence (ej. un documento informativo sin periodicidad propia).
     periodicityDays: { type: DataTypes.INTEGER, allowNull: true },

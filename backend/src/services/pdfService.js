@@ -1923,9 +1923,270 @@ async function generateMaterialContractAnalysisExcel({ analysis }) {
   return workbook;
 }
 
+// --- HSEQ (ver hseqTemplateController.js/hseqRecordController.js) --------------------------
+// Un solo renderizador para CUALQUIER plantilla HSEQ, dirigido 100% por fieldsSchema — nunca hay
+// una función por formato (ver la especificación: "cero duplicación"). Puede generar el PDF de un
+// registro YA diligenciado (record con su `data`) o el formato EN BLANCO para diligenciar a mano
+// (record=null, fase (b): comparación visual contra los archivos originales) — el mismo código
+// cubre los dos casos: donde no hay valor, drawContractInfoTable ya imprime "-" en su lugar.
+const SI_NO_NA_LABELS = { si: 'SÍ', no: 'NO', na: 'N.A.' };
+
+function hseqFieldValueLabel(field, value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (field.type === 'si_no_na') return SI_NO_NA_LABELS[String(value).toLowerCase()] || String(value);
+  if (field.type === 'fecha') return formatDateEsShort(value);
+  if (Array.isArray(value)) return value.join(', ');
+  return String(value);
+}
+
+function formatDateEsShort(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleDateString('es-CO');
+}
+
+// Tabla de filas FIJAS (ver seedHseqBaseTemplates.js#fixedRows) — ej. el checklist de inspección
+// de alturas (B/R por ítem) o la lista SÍ/NO/N.A. del permiso de alturas: el renderizador no inventa
+// filas, solo imprime las que trae la plantilla, agrupadas por `group` cuando lo tienen.
+function drawFixedRowsTable(doc, field, value) {
+  const answers = value || {};
+  const startX = doc.page.margins.left;
+  const totalWidth = doc.page.width - startX - doc.page.margins.right;
+  const numWidth = 50;
+  const ratingWidth = 60;
+  const itemWidth = totalWidth - numWidth - ratingWidth;
+  let lastGroup = null;
+  field.fixedRows.forEach((row) => {
+    if (row.group && row.group !== lastGroup) {
+      lastGroup = row.group;
+      if (doc.y > 740) doc.addPage();
+      doc.moveDown(0.3);
+      doc.font('Helvetica-Bold').fontSize(9).fillColor('#374151').text(row.group, startX, doc.y, { width: totalWidth });
+      doc.fillColor('#000').font('Helvetica');
+    }
+    const label = row.item;
+    doc.fontSize(8.5);
+    const rowHeight = Math.max(doc.heightOfString(label, { width: itemWidth - 6 }), 12) + 6;
+    if (doc.y + rowHeight > 760) doc.addPage();
+    const y = doc.y;
+    doc.rect(startX, y, totalWidth, rowHeight).stroke();
+    doc.moveTo(startX + numWidth, y).lineTo(startX + numWidth, y + rowHeight).stroke();
+    doc.moveTo(startX + numWidth + itemWidth, y).lineTo(startX + numWidth + itemWidth, y + rowHeight).stroke();
+    doc.text(row.numero || '', startX + 4, y + 3, { width: numWidth - 8 });
+    doc.text(label, startX + numWidth + 4, y + 3, { width: itemWidth - 8 });
+    doc.font('Helvetica-Bold').text(answers[row.key] || '-', startX + numWidth + itemWidth + 4, y + 3, { width: ratingWidth - 8, align: 'center' });
+    doc.font('Helvetica');
+    doc.y = y + rowHeight;
+  });
+  doc.x = startX;
+  doc.moveDown(0.5);
+}
+
+// Tabla de filas REPETIBLES de alta libre (ver seedHseqBaseTemplates.js#ATS.pasos) — a diferencia
+// de drawFixedRowsTable, aquí las filas vienen en `value` (lo que el usuario fue agregando), no en
+// la plantilla; si todavía no hay ninguna (formato en blanco), se imprime solo el encabezado.
+function drawRepeatableTable(doc, field, value) {
+  const rows = Array.isArray(value) ? value : [];
+  const columns = field.columns.map((c) => (typeof c === 'string' ? { key: c, label: c } : c));
+  const startX = doc.page.margins.left;
+  const totalWidth = doc.page.width - startX - doc.page.margins.right;
+  const colWidth = totalWidth / columns.length;
+
+  const drawRow = (cells, { bold = false } = {}) => {
+    doc.fontSize(8.5).font(bold ? 'Helvetica-Bold' : 'Helvetica');
+    const heights = cells.map((c) => doc.heightOfString(c || '', { width: colWidth - 8 }));
+    const rowHeight = Math.max(...heights, 12) + 6;
+    if (doc.y + rowHeight > 760) doc.addPage();
+    const y = doc.y;
+    doc.rect(startX, y, totalWidth, rowHeight).stroke();
+    cells.forEach((c, i) => {
+      const x = startX + i * colWidth;
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowHeight).stroke();
+      doc.text(c || '', x + 4, y + 3, { width: colWidth - 8 });
+    });
+    doc.y = y + rowHeight;
+  };
+
+  drawRow(columns.map((c) => c.label), { bold: true });
+  if (rows.length === 0) drawRow(columns.map(() => ''));
+  rows.forEach((row) => drawRow(columns.map((c) => row[c.key] || '')));
+  doc.x = startX;
+  doc.moveDown(0.5);
+}
+
+// Matriz trabajador × elemento (ver seedHseqBaseTemplates.js#INSPECCION_EPP) — una fila por
+// trabajador, una columna por elemento, con tantas sub-filas como field.subColumns (ej. Condición/
+// Uso). `value` es [{ nombre, cedula, cargo, observaciones, ratings: { elemento: { C: 'B', U: 'M' } } }].
+function drawWorkerElementMatrix(doc, field, value) {
+  const workers = Array.isArray(value) && value.length ? value : [{ nombre: '', cedula: '', cargo: '', observaciones: '', ratings: {} }];
+  const startX = doc.page.margins.left;
+  const totalWidth = doc.page.width - startX - doc.page.margins.right;
+  const infoWidth = 150;
+  const obsWidth = field.hasObservaciones ? 90 : 0;
+  const elementsWidth = totalWidth - infoWidth - obsWidth;
+  const columns = field.columns.map((c) => (typeof c === 'string' ? { key: c, label: c } : c));
+  const elemWidth = elementsWidth / columns.length;
+  const subRows = field.subColumns || [''];
+
+  doc.fontSize(7).font('Helvetica-Bold');
+  const headerY = doc.y;
+  const headerHeight = 28;
+  doc.rect(startX, headerY, infoWidth, headerHeight).stroke();
+  doc.text('Trabajador / Cédula / Cargo', startX + 3, headerY + 9, { width: infoWidth - 6 });
+  columns.forEach((el, i) => {
+    const x = startX + infoWidth + i * elemWidth;
+    doc.rect(x, headerY, elemWidth, headerHeight).stroke();
+    doc.text(el.label, x + 2, headerY + 2, { width: elemWidth - 4, align: 'center' });
+  });
+  if (obsWidth) {
+    doc.rect(startX + infoWidth + elementsWidth, headerY, obsWidth, headerHeight).stroke();
+    doc.text('Observaciones', startX + infoWidth + elementsWidth + 3, headerY + 9, { width: obsWidth - 6 });
+  }
+  doc.y = headerY + headerHeight;
+
+  workers.forEach((w) => {
+    const rowHeight = 14 * subRows.length;
+    if (doc.y + rowHeight > 760) doc.addPage();
+    const y = doc.y;
+    doc.font('Helvetica').fontSize(7);
+    doc.rect(startX, y, infoWidth, rowHeight).stroke();
+    doc.text(`${w.nombre || '-'}\n${w.cedula || ''}  ${w.cargo || ''}`, startX + 3, y + 2, { width: infoWidth - 6 });
+    columns.forEach((el, i) => {
+      const x = startX + infoWidth + i * elemWidth;
+      subRows.forEach((sub, si) => {
+        const subY = y + si * (rowHeight / subRows.length);
+        doc.rect(x, subY, elemWidth, rowHeight / subRows.length).stroke();
+        const val = w.ratings?.[el.key]?.[sub] || '-';
+        doc.text(sub ? `${sub}: ${val}` : val, x + 1, subY + 2, { width: elemWidth - 2, align: 'center' });
+      });
+    });
+    if (obsWidth) {
+      doc.rect(startX + infoWidth + elementsWidth, y, obsWidth, rowHeight).stroke();
+      doc.text(w.observaciones || '', startX + infoWidth + elementsWidth + 3, y + 2, { width: obsWidth - 6 });
+    }
+    doc.y = y + rowHeight;
+  });
+  doc.x = startX;
+  doc.moveDown(0.5);
+}
+
+function renderHseqField(doc, field, data) {
+  const value = data ? data[field.key] : undefined;
+  if (field.type === 'tabla_repetible' && field.fixedRows) { drawFixedRowsTable(doc, field, value); return; }
+  if (field.type === 'tabla_repetible') { sectionTitle(doc, field.label); drawRepeatableTable(doc, field, value); return; }
+  if (field.type === 'matriz_trabajador_elemento') { sectionTitle(doc, field.label); drawWorkerElementMatrix(doc, field, value); return; }
+  if (field.type === 'archivo') { drawContractInfoTable(doc, [{ label: field.label, value: value ? 'Adjunto' : null }]); return; }
+  if (field.type === 'firma') return; // las firmas se dibujan aparte, ver drawSignatureLines.
+  drawContractInfoTable(doc, [{ label: field.label, value: hseqFieldValueLabel(field, value) }]);
+}
+
+// Lista de personal de ingreso (FT-E-07, ver la especificación 2.3.1): "se genera automáticamente
+// con el personal asignado al contrato" — no tiene fieldsSchema que diligenciar, su contenido es
+// SIEMPRE la tabla del roster, resuelta aparte (ver hseqRecordService.js, fase b parte 3) y pasada
+// acá ya lista — el renderizador nunca consulta Employee directamente.
+function drawPersonnelRosterTable(doc, rows) {
+  const startX = doc.page.margins.left;
+  const totalWidth = doc.page.width - startX - doc.page.margins.right;
+  // Pesos relativos (no anchos fijos en puntos): se reparten sobre el ancho ÚTIL real de la
+  // página, para que nunca se salgan del margen sea cual sea el tamaño de página — mismo defecto
+  // que ya se vio al fijar anchos absolutos que sumaban más que totalWidth.
+  const cols = [
+    { key: 'item', label: 'Ítem', weight: 0.5 },
+    { key: 'nombre', label: 'Nombre del trabajador', weight: 2.2 },
+    { key: 'cargo', label: 'Cargo', weight: 1.6 },
+    { key: 'cedula', label: 'Cédula', weight: 1.1 },
+    { key: 'arl', label: 'ARL', weight: 0.9 },
+    { key: 'eps', label: 'EPS', weight: 0.9 },
+    { key: 'afp', label: 'AFP', weight: 0.9 },
+    { key: 'telefono', label: 'Tel. emergencia', weight: 1.1 },
+    { key: 'parentesco', label: 'Parentesco', weight: 1.1 },
+  ];
+  const totalWeight = cols.reduce((s, c) => s + c.weight, 0);
+  cols.forEach((c) => { c.width = (c.weight / totalWeight) * totalWidth; });
+
+  const drawRow = (cells, { bold = false } = {}) => {
+    doc.fontSize(7.5).font(bold ? 'Helvetica-Bold' : 'Helvetica');
+    const rowHeight = Math.max(...cols.map((c) => doc.heightOfString(String(cells[c.key] ?? ''), { width: c.width - 6 }))) + 8;
+    if (doc.y + rowHeight > 760) doc.addPage();
+    const y = doc.y;
+    let x = startX;
+    doc.rect(startX, y, totalWidth, rowHeight).stroke();
+    cols.forEach((c, i) => {
+      if (i > 0) doc.moveTo(x, y).lineTo(x, y + rowHeight).stroke();
+      doc.text(String(cells[c.key] ?? ''), x + 3, y + 4, { width: c.width - 6 });
+      x += c.width;
+    });
+    doc.y = y + rowHeight;
+  };
+  drawRow(Object.fromEntries(cols.map((c) => [c.key, c.label])), { bold: true });
+  (rows.length ? rows : [{}]).forEach((r) => drawRow(r));
+  doc.x = startX;
+}
+
+// `record` es opcional — null genera el formato EN BLANCO (ver el comentario de arriba). `signers`
+// es el array de HseqRecordSigner del registro (vacío si no hay registro, o si la plantilla no
+// exige firma); `employee` es el trabajador sujeto cuando la plantilla es "por trabajador" o
+// "grupal" con un trabajador principal — null para un documento de nivel empresa sin trabajador.
+// `rosterRows` solo aplica a la Lista de personal de ingreso (FT-E-07, ver arriba).
+function generateHseqRecordPdf({ template, record, company, project, employee, signers = [], rosterRows }) {
+  const doc = new PDFDocument({ margin: 50, bufferPages: true });
+  drawReceiptLetterhead(doc, company, template.name.toUpperCase());
+
+  doc.fontSize(8.5).font('Helvetica').fillColor('#555')
+    .text(`Código: ${record?.code || template.code}   ·   Versión: ${record?.templateVersion || template.version}   ·   Ámbito: ${record?.scope === 'empresa' ? 'Empresa' : 'Contrato'}${project ? ` — ${project.name}${project.contractNumber ? ` (${project.contractNumber})` : ''}` : ''}`, { align: 'center' });
+  doc.fillColor('#000');
+  doc.moveDown(1);
+
+  if (template.instructionsText) {
+    doc.fontSize(8.5).font('Helvetica-Oblique').fillColor('#444').text(template.instructionsText, { align: 'justify' });
+    doc.fillColor('#000').font('Helvetica');
+    doc.moveDown(0.5);
+  }
+
+  if (employee) {
+    drawContractInfoTable(doc, [
+      { label: 'Trabajador', value: employee.name },
+      { label: 'Cédula', value: employee.documentNumber },
+      { label: 'Cargo', value: employee.position },
+    ]);
+  }
+
+  if (template.legacyCode === 'FT-E-07') {
+    drawPersonnelRosterTable(doc, rosterRows || []);
+  } else {
+    const data = record?.data || {};
+    let currentGroup = null;
+    (template.fieldsSchema || []).forEach((field) => {
+      if (field.group && field.group !== currentGroup) {
+        currentGroup = field.group;
+        sectionTitle(doc, currentGroup);
+      }
+      renderHseqField(doc, field, data);
+    });
+  }
+
+  if (template.footerText) {
+    ensureSpace(doc, 60);
+    doc.moveDown(0.5);
+    doc.fontSize(8).font('Helvetica-Oblique').fillColor('#444').text(template.footerText, { align: 'justify' });
+    doc.fillColor('#000').font('Helvetica');
+  }
+
+  if (template.signerRoles?.length) {
+    const signaturesByRole = new Map(
+      signers.filter((s) => s.status === 'firmado').map((s) => [s.role, { signerName: s.name, signaturePath: s.signatureImagePath, signedAt: s.signedAt }])
+    );
+    drawSignatureLines(doc, template.signerRoles.map((r) => ({ role: r.role, label: r.label })), signaturesByRole);
+  }
+
+  doc.end();
+  return doc;
+}
+
 module.exports = {
   generateProjectReportPdf, generateQuotationPdf, generateApuPdf, generateBudgetWithApuAnnexPdf, generatePurchaseOrderPdf, generateContractPdf, generateLaborCalculationPdf,
   generateClientReportPdf, generateInternalReportPdf, generateResourceConsolidationPdf, generateSchedulePdf, generateProjectPaymentsPdf, generateAdminExpenseReportPdf, money,
   generateExpenseReceiptPdf, generateCashIncomeReceiptPdf, generateMaterialTransferActaPdf, generateMaterialIssuePdf, generateMaterialReturnPdf,
   generateMaterialContractAnalysisPdf, generateMaterialContractAnalysisExcel,
+  generateHseqRecordPdf,
 };
