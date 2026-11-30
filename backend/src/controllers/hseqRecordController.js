@@ -4,7 +4,10 @@
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { Op } = require('sequelize');
-const { HseqTemplate, HseqRecord, HseqRecordSigner, Employee, Project } = require('../models');
+const { HseqTemplate, HseqRecord, HseqRecordSigner, EmployeeAssignment, Employee, Project } = require('../models');
+const { saveGeneratedFile } = require('../middleware/upload');
+const { generateHseqRecordPdf } = require('../services/pdfService');
+const { getLetterheadForProject } = require('../services/letterheadService');
 
 async function recomputeStatus(record) {
   const pending = await HseqRecordSigner.count({ where: { recordId: record.id, status: 'pendiente' } });
@@ -33,7 +36,6 @@ const list = asyncHandler(async (req, res) => {
   } else if (req.params.projectId) {
     // Vista HSEQ del proyecto, sin trabajador específico: registros de este contrato, MÁS los de
     // empresa de cualquier trabajador con una EmployeeAssignment activa a él.
-    const { EmployeeAssignment } = require('../models');
     const activeEmployeeIds = (await EmployeeAssignment.findAll({
       where: { projectId: req.params.projectId, status: 'activo' }, attributes: ['employeeId'],
     })).map((a) => a.employeeId);
@@ -165,19 +167,83 @@ const remove = asyncHandler(async (req, res) => {
   res.status(204).send();
 });
 
-// Marca a un firmante como firmado — la mecánica REAL de firma (dentro de la plataforma o por link
-// con código de verificación) es de la fase (c), todavía no implementada; esto solo deja el estado
-// consistente para poder probar el motor de principio a fin mientras tanto.
-const markSigned = asyncHandler(async (req, res) => {
-  const signer = await HseqRecordSigner.findOne({ where: { id: req.params.signerId, recordId: req.params.id } });
+// Firma DENTRO de la plataforma (ver la especificación: "Los firmantes que son usuarios de la
+// plataforma firman dentro de ella") — mismo mecanismo (canvas + nombre) que
+// voucherSignatureService.js#signInApp. Solo el usuario ya asignado a ese rol (o un Administrador)
+// puede firmarlo; un firmante 'trabajador'/'externo' firma por enlace, que es de la fase (c),
+// todavía no implementada — se rechaza con un mensaje claro en vez de dejarlo firmar por aquí.
+const sign = asyncHandler(async (req, res) => {
+  const record = await HseqRecord.findByPk(req.params.id);
+  if (!record) throw new ApiError(404, 'Registro no encontrado');
+  const signer = await HseqRecordSigner.findOne({ where: { id: req.params.signerId, recordId: record.id } });
   if (!signer) throw new ApiError(404, 'Firmante no encontrado');
   if (signer.status === 'firmado') throw new ApiError(400, 'Este firmante ya firmó.');
+  if (signer.signerType !== 'plataforma') {
+    throw new ApiError(400, 'Este firmante firma por enlace — esa función todavía no está disponible.');
+  }
+  if (!req.user.isAdmin && signer.userId !== req.user.id) {
+    throw new ApiError(403, 'Solo la persona asignada a este rol puede firmarlo.');
+  }
+  const { signatureDataUrl, signerName } = req.body;
+  if (!signatureDataUrl || !String(signerName || '').trim()) {
+    throw new ApiError(400, 'signatureDataUrl y signerName son obligatorios');
+  }
+  const base64 = signatureDataUrl.split(',')[1] || signatureDataUrl;
+  const buffer = Buffer.from(base64, 'base64');
+  signer.signatureImagePath = saveGeneratedFile(record.companyId, 'hseq-signatures', `${record.id}-${signer.role}-${Date.now()}.png`, buffer);
+  signer.name = String(signerName).trim();
   signer.status = 'firmado';
   signer.signedAt = new Date();
   await signer.save();
-  const record = await HseqRecord.findByPk(req.params.id);
   await recomputeStatus(record);
   res.json(signer);
 });
 
-module.exports = { list, get, create, update, remove, markSigned };
+// PDF en vivo de un registro ya creado — mismo renderizador que el formato en blanco (ver
+// pdfService.js#generateHseqRecordPdf), ahora con record.data y las firmas ya registradas.
+const pdf = asyncHandler(async (req, res) => {
+  const record = await HseqRecord.findByPk(req.params.id, {
+    include: [
+      { model: HseqTemplate },
+      { model: Employee, attributes: ['id', 'name', 'documentNumber', 'position'] },
+      { model: Project, attributes: ['id', 'name', 'contractNumber'] },
+      { model: HseqRecordSigner, as: 'signers' },
+    ],
+  });
+  if (!record) throw new ApiError(404, 'Registro no encontrado');
+  const company = await getLetterheadForProject(record.projectId);
+  const doc = generateHseqRecordPdf({
+    template: record.HseqTemplate, record, company, project: record.Project, employee: record.Employee, signers: record.signers,
+  });
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${record.code}.pdf"`);
+  doc.pipe(res);
+});
+
+// Lista de personal de ingreso (FT-E-07, ver la especificación 2.3.1 y pdfService.js#
+// drawPersonnelRosterTable) — se genera en vivo a partir del personal con EmployeeAssignment
+// ACTIVA a este proyecto, nunca se crea un HseqRecord para ella (no hay nada que diligenciar:
+// "HSEQ solo lo revisa y lo exporta"). Solo tiene sentido por proyecto, de ahí que viva únicamente
+// en la ruta anidada (ver hseqRecordRoutes.js), nunca en la global.
+const personnelRosterPdf = asyncHandler(async (req, res) => {
+  const { projectId } = req.params;
+  const template = await HseqTemplate.findOne({ where: { legacyCode: 'FT-E-07' } });
+  if (!template) throw new ApiError(404, 'No existe la plantilla "Lista de personal de ingreso" — crea una plantilla con código anterior FT-E-07.');
+
+  const activeAssignments = await EmployeeAssignment.findAll({ where: { projectId, status: 'activo' }, attributes: ['employeeId'] });
+  const employees = await Employee.findAll({ where: { id: activeAssignments.map((a) => a.employeeId) } });
+  const rosterRows = employees.map((e, i) => ({
+    item: i + 1, nombre: e.name, cargo: e.position, cedula: e.documentNumber,
+    arl: e.arlName, eps: e.epsName, afp: e.pensionFundName,
+    telefono: e.emergencyContactPhone, parentesco: e.emergencyContactRelationship,
+  }));
+
+  const project = await Project.findByPk(projectId);
+  const company = await getLetterheadForProject(projectId);
+  const doc = generateHseqRecordPdf({ template, record: null, company, project, employee: null, signers: [], rosterRows });
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${template.code}.pdf"`);
+  doc.pipe(res);
+});
+
+module.exports = { list, get, create, update, remove, sign, pdf, personnelRosterPdf };

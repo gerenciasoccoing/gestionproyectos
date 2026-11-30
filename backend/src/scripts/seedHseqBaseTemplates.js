@@ -191,7 +191,7 @@ const INSPECCION_ALTURAS = {
     { key: 'objetivoProyecto', label: 'Objetivo del proyecto u obra a realizar', type: 'texto', required: true },
     { key: 'responsableEquipo', label: 'Responsable del equipo', type: 'texto', required: true },
     { key: 'fechaInspeccion', label: 'Fecha de inspección', type: 'fecha', required: true },
-    { key: 'checklist', label: 'Condición de los elementos del equipo', type: 'tabla_repetible', required: true, fixedRows: ALTURAS_CHECKLIST_ROWS },
+    { key: 'checklist', label: 'Condición de los elementos del equipo', type: 'tabla_repetible', required: true, ratingOptions: ['B', 'R'], fixedRows: ALTURAS_CHECKLIST_ROWS },
     { key: 'observaciones', label: 'Observaciones', type: 'texto' },
   ],
   signerRoles: [{ role: 'coordinador', label: 'Coordinador de alturas (Vo.Bo.)', platformUser: true }],
@@ -260,7 +260,7 @@ const PERMISO_ALTURAS = {
       ],
     },
     { key: 'otrosElementos', label: 'Otros elementos de protección personal o sistemas (¿cuáles?)', type: 'texto' },
-    { key: 'checklist', label: 'Lista de verificación', type: 'tabla_repetible', fixedRows: [
+    { key: 'checklist', label: 'Lista de verificación', type: 'tabla_repetible', ratingOptions: ['Sí', 'No', 'N/A'], fixedRows: [
       ...ALTURAS_SI_NO_NA_IZQUIERDA.map((item, i) => ({ key: `izq_${i + 1}`, columna: 'izquierda', item })),
       ...ALTURAS_SI_NO_NA_DERECHA.map((item, i) => ({ key: `der_${i + 1}`, columna: 'derecha', item })),
     ] },

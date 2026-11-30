@@ -9,10 +9,12 @@ const hseqRecordController = require('../controllers/hseqRecordController');
 router.use(authenticate, requireProjectAccess((r) => r.params.projectId), requirePermission('hseq', 'view'));
 
 router.get('/', hseqRecordController.list);
+router.get('/personnel-roster/pdf', hseqRecordController.personnelRosterPdf);
 router.get('/:id', hseqRecordController.get);
+router.get('/:id/pdf', hseqRecordController.pdf);
 router.post('/', requirePermission('hseq', 'create'), preventDuplicateSubmit, hseqRecordController.create);
 router.put('/:id', requirePermission('hseq', 'edit'), hseqRecordController.update);
 router.delete('/:id', requirePermission('hseq', 'delete'), hseqRecordController.remove);
-router.post('/:id/signers/:signerId/mark-signed', requirePermission('hseq', 'edit'), hseqRecordController.markSigned);
+router.post('/:id/signers/:signerId/sign', requirePermission('hseq', 'edit'), hseqRecordController.sign);
 
 module.exports = router;
