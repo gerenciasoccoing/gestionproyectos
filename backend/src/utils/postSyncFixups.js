@@ -332,6 +332,7 @@ async function applyPostSyncFixups() {
   await seedDefaultMaterialCategoryForExistingCompanies();
   await backfillMaterialCatalogDefaults();
   await seedHseqRoleForExistingCompanies();
+  await applyEmployeeDocumentNumberUniqueIndex();
 
   await ensureAppDbRole();
   await applyRowLevelSecurity();
@@ -791,6 +792,38 @@ async function backfillMaterialsInventoryPermissions() {
 // el permiso 'hseq:*' igual que cualquier módulo nuevo (ver DEFAULT_ROLE_PERMISSIONS en
 // config/permissions.js); residente_obra/financiero/comercial NO lo reciben por defecto (mismo
 // criterio conservador ya usado para 'gastos_admin' y 'entrega_final').
+// "Único por número de cédula dentro de cada empresa; bloquea duplicados" (ver la especificación
+// de Personal/HSEQ) — ver Employee.js para por qué este índice ya NO se declara en `indexes` del
+// modelo: un sync({alter:true}) que falla crear UN índice tumba el sync() COMPLETO (todas las
+// tablas), así que una empresa con cédulas duplicadas de antes de este cambio bloqueaba el
+// arranque de TODA la aplicación (visto en producción: "could not create unique index... is
+// duplicated"). Acá, en cambio, un fallo solo deja sin esta validación puntual (se reintenta en
+// cada arranque hasta que alguien corrija el dato) sin afectar nada más — y antes de intentarlo se
+// imprime exactamente qué filas están chocando, para que sea fácil de corregir a mano.
+async function applyEmployeeDocumentNumberUniqueIndex() {
+  const duplicates = await sequelize.query(
+    `SELECT "companyId", "documentNumber", array_agg(id) AS ids, array_agg(name) AS names
+     FROM "Employees" WHERE "documentNumber" IS NOT NULL
+     GROUP BY "companyId", "documentNumber" HAVING count(*) > 1`,
+    { type: QueryTypes.SELECT },
+  );
+  if (duplicates.length) {
+    console.error(`[postSyncFixups] ${duplicates.length} cédula(s) duplicada(s) entre trabajadores de la misma empresa — la validación de unicidad NO se activó hasta corregirlas:`);
+    duplicates.forEach((d) => {
+      console.error(`  companyId=${d.companyId} documentNumber=${d.documentNumber} -> ids=[${d.ids.join(', ')}] nombres=[${d.names.join(', ')}]`);
+    });
+    return;
+  }
+  try {
+    await sequelize.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS "employees_company_id_document_number"
+      ON "Employees" ("companyId", "documentNumber") WHERE "documentNumber" IS NOT NULL;
+    `);
+  } catch (err) {
+    console.error(`[postSyncFixups] No se pudo crear el índice único de cédula de Employees: ${err.message}`);
+  }
+}
+
 async function seedHseqRoleForExistingCompanies() {
   const { ACTIONS, DEFAULT_ROLE_PERMISSIONS } = require('../config/permissions');
   const companies = await Company.findAll();
