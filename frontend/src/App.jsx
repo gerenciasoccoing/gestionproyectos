@@ -27,7 +27,10 @@ import PurchaseOrdersPage from './pages/execution/PurchaseOrdersPage';
 import PersonnelListPage from './pages/personnel/PersonnelListPage';
 import EmployeeDetailPage from './pages/personnel/EmployeeDetailPage';
 
+import HseqLayout from './pages/hseq/HseqLayout';
 import HseqTemplatesPage from './pages/hseq/HseqTemplatesPage';
+import HseqGeneralRecordsPage from './pages/hseq/HseqGeneralRecordsPage';
+import ProjectHseqPage from './pages/hseq/ProjectHseqPage';
 
 import ExpensesPage from './pages/expenses/ExpensesPage';
 import DeliveryFinalPage from './pages/delivery/DeliveryFinalPage';
@@ -114,7 +117,11 @@ export default function App() {
         <Route path="personnel" element={<ProtectedRoute module="personal" action="view"><PersonnelListPage /></ProtectedRoute>} />
         <Route path="personnel/:employeeId" element={<ProtectedRoute module="personal" action="view"><EmployeeDetailPage /></ProtectedRoute>} />
 
-        <Route path="hseq" element={<ProtectedRoute module="hseq" action="view"><HseqTemplatesPage /></ProtectedRoute>} />
+        <Route path="hseq" element={<ProtectedRoute module="hseq" action="view"><HseqLayout /></ProtectedRoute>}>
+          <Route index element={<Navigate to="records" replace />} />
+          <Route path="records" element={<HseqGeneralRecordsPage />} />
+          <Route path="templates" element={<HseqTemplatesPage />} />
+        </Route>
 
         <Route path="inventory" element={<ProtectedRoute module="inventario" action="view"><InventoryLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="catalog" replace />} />
@@ -164,6 +171,8 @@ export default function App() {
 
           <Route path="personnel" element={<PersonnelListPage />} />
           <Route path="personnel/:employeeId" element={<EmployeeDetailPage />} />
+
+          <Route path="hseq" element={<ProtectedRoute module="hseq" action="view"><ProjectHseqPage /></ProtectedRoute>} />
 
           <Route path="expenses" element={<ExpensesPage />} />
           <Route path="delivery" element={<DeliveryFinalPage />} />

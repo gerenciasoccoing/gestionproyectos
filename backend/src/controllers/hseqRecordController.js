@@ -4,7 +4,7 @@
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { Op } = require('sequelize');
-const { HseqTemplate, HseqRecord, HseqRecordSigner, EmployeeAssignment, Employee, Project } = require('../models');
+const { HseqTemplate, HseqRecord, HseqRecordSigner, EmployeeAssignment, Employee, Project, User } = require('../models');
 const { saveGeneratedFile } = require('../middleware/upload');
 const { generateHseqRecordPdf } = require('../services/pdfService');
 const { getLetterheadForProject } = require('../services/letterheadService');
@@ -64,6 +64,15 @@ const list = asyncHandler(async (req, res) => {
     order: [['createdAt', 'DESC']],
   });
   res.json(records);
+});
+
+// Para el selector de "quién firma" de un rol 'platformUser' al crear un registro — igual criterio
+// que userController.list pero sin exigir permiso 'admin' (nombre/correo solamente, nada de roles
+// ni proyectos): cualquiera con permiso para crear un registro HSEQ necesita poder elegir entre
+// los usuarios de la empresa, no solo un Administrador.
+const listUsersBrief = asyncHandler(async (req, res) => {
+  const users = await User.findAll({ where: { active: true }, attributes: ['id', 'name', 'email'], order: [['name', 'ASC']] });
+  res.json(users);
 });
 
 const get = asyncHandler(async (req, res) => {
@@ -246,4 +255,4 @@ const personnelRosterPdf = asyncHandler(async (req, res) => {
   doc.pipe(res);
 });
 
-module.exports = { list, get, create, update, remove, sign, pdf, personnelRosterPdf };
+module.exports = { list, get, create, update, remove, sign, pdf, personnelRosterPdf, listUsersBrief };

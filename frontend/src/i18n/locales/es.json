@@ -149,6 +149,7 @@
       "contractual": "Contractual",
       "execution": "Ejecución",
       "personnel": "Personal",
+      "hseq": "HSEQ",
       "expenses": "Gastos",
       "payments": "Pagos al proyecto",
       "delivery": "Entrega Final",
@@ -658,6 +659,7 @@
     }
   },
   "hseq": {
+    "tabs": { "records": "Registros", "templates": "Plantillas" },
     "templates": {
       "title": "Plantillas HSEQ",
       "help": "Constructor de formatos del SG-SST: define los campos, el ámbito (empresa/contrato) y quién debe firmar cada formato. El código se asigna solo según el patrón [PREFIJO]-[TIPO]-[consecutivo].",
@@ -864,6 +866,7 @@
         "viewSigned": "Ver paz y salvo firmado",
         "uploadSigned": "Subir paz y salvo firmado"
       },
+      "hseq": { "title": "HSEQ" },
       "leaves": {
         "title": "Novedades (Incapacidades, Vacaciones, Licencias)",
         "newLeave": "+ Nueva novedad",

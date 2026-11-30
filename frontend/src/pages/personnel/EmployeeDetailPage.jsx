@@ -9,6 +9,7 @@ import Can from '../../components/Can';
 import ProviderSelect from '../../components/ProviderSelect';
 import ContractValueHelper from '../../components/ContractValueHelper';
 import useSubmitGuard from '../../hooks/useSubmitGuard';
+import HseqRecordsSection from '../hseq/HseqRecordsSection';
 
 // Atiende tanto /projects/:projectId/personnel/:employeeId (useOutletContext trae projectId/project)
 // como /personnel/:employeeId (menú principal, sin ese contexto) — mismo registro, misma ficha, ver
@@ -95,6 +96,9 @@ export default function EmployeeDetailPage() {
           <p className="text-sm text-gray-500">{t('personnel.detail.severance.notEligible')}</p>
         </Card>
       )}
+      <Can module="hseq" action="view">
+        <HseqRecordsSection projectId={projectId} employeeId={employee.id} lockEmployee title={t('personnel.detail.hseq.title')} />
+      </Can>
     </div>
   );
 }

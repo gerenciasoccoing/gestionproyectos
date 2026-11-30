@@ -30,6 +30,7 @@ export default function ProjectLayout() {
     { to: 'contractual', label: t('projects.tabs.contractual') },
     { to: 'execution', label: t('projects.tabs.execution') },
     { to: 'personnel', label: t('projects.tabs.personnel') },
+    ...(isAdmin || can('hseq', 'view') ? [{ to: 'hseq', label: t('projects.tabs.hseq') }] : []),
     { to: 'expenses', label: t('projects.tabs.expenses') },
     { to: 'payments', label: t('projects.tabs.payments') },
     // Módulo "plus" (ver Company.enabledFeatures): el tab ni aparece si la empresa no lo tiene

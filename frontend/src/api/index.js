@@ -1,4 +1,4 @@
-import client, { postAndDownload, getAndDownload, platformAdminClient } from './client';
+import client, { postAndDownload, getAndDownload, platformAdminClient, hseqPdfUrl } from './client';
 
 export const authApi = {
   login: (email, password) => client.post('/auth/login', { email, password }).then((r) => r.data),
@@ -62,6 +62,31 @@ export const hseqTemplatesApi = {
   update: (id, data) => client.put(`/hseq/templates/${id}`, data).then((r) => r.data),
   remove: (id) => client.delete(`/hseq/templates/${id}`),
   codeEquivalence: () => client.get('/hseq/templates/code-equivalence').then((r) => r.data),
+};
+
+// Registros HSEQ reales (ver hseqRecordController.js: un solo controlador para las tres vistas —
+// menú principal, proyecto y ficha del trabajador). hseqRecordsApi es la ruta anidada en proyecto;
+// generalHseqRecordsApi la global (menú principal, y ficha del trabajador vía ?employeeId=).
+export const hseqRecordsApi = {
+  list: (pid, params) => client.get(`/projects/${pid}/hseq/records`, { params }).then((r) => r.data),
+  get: (pid, id) => client.get(`/projects/${pid}/hseq/records/${id}`).then((r) => r.data),
+  create: (pid, data) => client.post(`/projects/${pid}/hseq/records`, data).then((r) => r.data),
+  update: (pid, id, data) => client.put(`/projects/${pid}/hseq/records/${id}`, data).then((r) => r.data),
+  remove: (pid, id) => client.delete(`/projects/${pid}/hseq/records/${id}`),
+  sign: (pid, id, signerId, data) => client.post(`/projects/${pid}/hseq/records/${id}/signers/${signerId}/sign`, data).then((r) => r.data),
+  personnelRosterPdfUrl: (pid) => hseqPdfUrl(`/projects/${pid}/hseq/records/personnel-roster/pdf`),
+  pdfUrl: (pid, id) => hseqPdfUrl(`/projects/${pid}/hseq/records/${id}/pdf`),
+};
+
+export const generalHseqRecordsApi = {
+  list: (params) => client.get('/hseq/records', { params }).then((r) => r.data),
+  get: (id) => client.get(`/hseq/records/${id}`).then((r) => r.data),
+  create: (data) => client.post('/hseq/records', data).then((r) => r.data),
+  update: (id, data) => client.put(`/hseq/records/${id}`, data).then((r) => r.data),
+  remove: (id) => client.delete(`/hseq/records/${id}`),
+  sign: (id, signerId, data) => client.post(`/hseq/records/${id}/signers/${signerId}/sign`, data).then((r) => r.data),
+  pdfUrl: (id) => hseqPdfUrl(`/hseq/records/${id}/pdf`),
+  signableUsers: () => client.get('/hseq/records/signable-users').then((r) => r.data),
 };
 
 // Catálogo de EPS/fondos de pensión/ARL (ver socialSecurityProviderController.js): precargado con

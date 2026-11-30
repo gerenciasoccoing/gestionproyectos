@@ -74,7 +74,7 @@ const INSPECCION_EPP = {
     { key: 'actividad', label: 'Actividad', type: 'texto', required: true },
     {
       key: 'matrizEpp', label: 'Inspección por trabajador', type: 'matriz_trabajador_elemento', required: true,
-      columns: EPP_ELEMENTOS, subColumns: ['C', 'U'], hasObservaciones: true,
+      columns: EPP_ELEMENTOS, subColumns: ['C', 'U'], hasObservaciones: true, ratingOptions: ['B', 'M', 'R', 'N/A'],
     },
   ],
   signerRoles: [{ role: 'inspector', label: 'Inspector', platformUser: true }],

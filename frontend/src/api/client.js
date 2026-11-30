@@ -79,6 +79,15 @@ export function purchaseOrderPdfUrl(id, lang) {
   return `${base}/purchase-orders/${id}/pdf?${params.toString()}`;
 }
 
+// URL para abrir en una pestaña nueva el PDF en vivo de un registro HSEQ o de la lista de personal
+// de ingreso (mismo criterio que purchaseOrderPdfUrl: el token va en query string porque un <a>/
+// window.open no puede mandar el header Authorization).
+export function hseqPdfUrl(path) {
+  const base = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+  const token = localStorage.getItem('token');
+  return `${base}${path}${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+}
+
 // Descarga un archivo protegido (requiere token) e inicia la descarga en el navegador.
 export async function downloadProtectedFile(relativePath, filename) {
   const res = await client.get(`/files/${relativePath}`, { responseType: 'blob' });
