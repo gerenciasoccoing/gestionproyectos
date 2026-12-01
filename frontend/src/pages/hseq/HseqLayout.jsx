@@ -9,6 +9,7 @@ export default function HseqLayout() {
   const TABS = [
     { to: 'records', label: t('hseq.tabs.records') },
     { to: 'alerts', label: t('hseq.tabs.alerts') },
+    { to: 'legal-requirements', label: t('hseq.tabs.legalRequirements') },
     { to: 'templates', label: t('hseq.tabs.templates') },
   ];
 

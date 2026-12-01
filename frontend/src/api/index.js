@@ -64,6 +64,16 @@ export const hseqTemplatesApi = {
   codeEquivalence: () => client.get('/hseq/templates/code-equivalence').then((r) => r.data),
 };
 
+// Matriz de requisitos legales del SG-SST (fase d, ver hseqLegalRequirementController.js) — a
+// nivel de empresa, igual que hseqTemplatesApi.
+export const hseqLegalRequirementsApi = {
+  list: (params) => client.get('/hseq/legal-requirements', { params }).then((r) => r.data),
+  get: (id) => client.get(`/hseq/legal-requirements/${id}`).then((r) => r.data),
+  create: (data) => client.post('/hseq/legal-requirements', data).then((r) => r.data),
+  update: (id, data) => client.put(`/hseq/legal-requirements/${id}`, data).then((r) => r.data),
+  remove: (id) => client.delete(`/hseq/legal-requirements/${id}`),
+};
+
 // Registros HSEQ reales (ver hseqRecordController.js: un solo controlador para las tres vistas —
 // menú principal, proyecto y ficha del trabajador). hseqRecordsApi es la ruta anidada en proyecto;
 // generalHseqRecordsApi la global (menú principal, y ficha del trabajador vía ?employeeId=).

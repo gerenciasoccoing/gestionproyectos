@@ -659,7 +659,7 @@
     }
   },
   "hseq": {
-    "tabs": { "records": "Registros", "alerts": "Alertas", "templates": "Plantillas" },
+    "tabs": { "records": "Registros", "alerts": "Alertas", "legalRequirements": "Matriz legal", "templates": "Plantillas" },
     "templates": {
       "title": "Plantillas HSEQ",
       "help": "Constructor de formatos del SG-SST: define los campos, el ámbito (empresa/contrato) y quién debe firmar cada formato. El código se asigna solo según el patrón [PREFIJO]-[TIPO]-[consecutivo].",

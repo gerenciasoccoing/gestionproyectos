@@ -83,6 +83,7 @@ const modelDefiners = [
   require('./HseqTemplate'),
   require('./HseqRecord'),
   require('./HseqRecordSigner'),
+  require('./HseqLegalRequirement'),
 ];
 
 // Company (la tabla de empresas en sí), Permission (catálogo global fijo de permisos, no datos de

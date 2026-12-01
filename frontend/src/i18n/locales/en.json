@@ -659,7 +659,7 @@
     }
   },
   "hseq": {
-    "tabs": { "records": "Records", "alerts": "Alerts", "templates": "Templates" },
+    "tabs": { "records": "Records", "alerts": "Alerts", "legalRequirements": "Legal matrix", "templates": "Templates" },
     "templates": {
       "title": "HSEQ Templates",
       "help": "SG-SST form builder: define the fields, the scope (company/contract) and who must sign each format. The code is assigned automatically following the [PREFIX]-[TYPE]-[sequence] pattern.",
