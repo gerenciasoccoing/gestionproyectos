@@ -4,11 +4,13 @@
 // solo NO alcanza para firmar, también hace falta un código de 6 dígitos enviado al correo del
 // firmante en ese momento (ver sendVerificationCode/verifyCode más abajo).
 //
-// requestExternalSignature/recomputeStatus se llaman siempre autenticados (desde la pantalla de
-// registros, con la empresa ya resuelta por el JWT) — usan la conexión normal, con RLS activo.
+// requestExternalSignature se llama siempre autenticado (desde la pantalla de registros, con la
+// empresa ya resuelta por el JWT) — usa la conexión normal, con RLS activo.
 // getSignableSigner/sendVerificationCode/verifyCode/signExternal los llama un desconocido sin
 // sesión que llega con un token en la URL — se resuelven con la conexión de administración (exenta
 // de RLS), mismo criterio que el resto de los flujos de firma pública de este proyecto.
+// recomputeStatus (ver más abajo) es compartida por los dos mundos, pero recibe explícitamente qué
+// modelo usar en cada caso — nunca asume uno solo, ver su comentario.
 const crypto = require('crypto');
 const { HseqRecord, HseqRecordSigner, Employee } = require('../models');
 const adminModels = require('../models/adminModels');
@@ -32,12 +34,25 @@ function frontendUrl(urlPath) {
 
 // Recalcula record.status a partir de sus firmantes — compartido con hseqRecordController.js#sign
 // (firma en-app de un rol 'plataforma', con contexto de empresa) y con signExternal de acá abajo
-// (firma pública por enlace, SIN contexto de empresa): siempre cuenta con la conexión de
-// administración, para que este recálculo interno funcione igual sin importar desde cuál de los
-// dos caminos (con o sin RLS) llegó `record`. 'completado' solo cuando TODOS los firmantes, de
-// cualquier signerType, ya firmaron.
-async function recomputeStatus(record) {
-  const pending = await adminModels.HseqRecordSigner.count({ where: { recordId: record.id, status: 'pendiente' }, hooks: false });
+// (firma pública por enlace, SIN contexto de empresa). 'completado' solo cuando TODOS los
+// firmantes, de cualquier signerType, ya firmaron.
+//
+// signerModel: cuál modelo usar para el count() — tiene que ser el MISMO que acaba de guardar la
+// firma, nunca el otro. Cada petición autenticada corre dentro de una transacción propia (ver
+// middleware/auth.js, Capa 2 de aislamiento) que recién hace commit al terminar la petición; si
+// este count() usara la conexión de administración (otra sesión de Postgres) para una firma
+// recién guardada por la conexión normal, todavía no vería esa fila actualizada (no es visible
+// hasta el commit) y el recálculo quedaría con el estado ANTERIOR — bug real, visto en pruebas:
+// la firma se guardaba pero el registro se quedaba en 'borrador'. Los caminos públicos (sin
+// transacción de empresa) si necesitan la conexión de administración; los autenticados, la normal.
+// Cuando signerModel es un modelo de administración (ruta pública, sin companyId en contexto),
+// skipHooks:true es obligatorio — si no, el propio hook de aislamiento (ver
+// applyTenantScoping.js#requireCompanyId) lanza igual, aunque la conexión en sí no tenga RLS: ese
+// hook es de nivel aplicación (Capa 1), no sabe nada de qué conexión usa el modelo.
+async function recomputeStatus(record, signerModel = HseqRecordSigner, { skipHooks = false } = {}) {
+  const countOptions = { where: { recordId: record.id, status: 'pendiente' } };
+  if (skipHooks) countOptions.hooks = false;
+  const pending = await signerModel.count(countOptions);
   record.status = pending === 0 ? 'completado' : 'borrador';
   await record.save();
 }
@@ -208,7 +223,7 @@ async function signExternal({ rawToken, signatureDataUrl, signerName, ip, userAg
 
   // record/signer vienen de la conexión de administración (sin RLS) — recomputeStatus solo hace un
   // count()+save() sobre un registro ya identificado por id, no necesita contexto de empresa.
-  await recomputeStatus(record);
+  await recomputeStatus(record, adminModels.HseqRecordSigner, { skipHooks: true });
   return signer;
 }
 

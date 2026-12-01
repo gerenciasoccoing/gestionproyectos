@@ -41,6 +41,7 @@ router.use('/sign-material', require('./materialSignatureRoutes'));
 router.use('/hseq/templates', require('./hseqTemplateRoutes'));
 router.use('/hseq/records', require('./globalHseqRecordRoutes'));
 router.use('/hseq/legal-requirements', require('./hseqLegalRequirementRoutes'));
+router.use('/hseq/reports', require('./hseqReportRoutes'));
 router.use('/hseq-signature', require('./hseqSignatureRoutes'));
 
 router.use('/projects', require('./projectRoutes'));

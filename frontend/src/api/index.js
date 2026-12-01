@@ -74,6 +74,11 @@ export const hseqLegalRequirementsApi = {
   remove: (id) => client.delete(`/hseq/legal-requirements/${id}`),
 };
 
+// Reporte consolidado HSEQ (fase d, ver hseqReportController.js) — a nivel de empresa.
+export const hseqReportsApi = {
+  summary: () => client.get('/hseq/reports/summary').then((r) => r.data),
+};
+
 // Registros HSEQ reales (ver hseqRecordController.js: un solo controlador para las tres vistas —
 // menú principal, proyecto y ficha del trabajador). hseqRecordsApi es la ruta anidada en proyecto;
 // generalHseqRecordsApi la global (menú principal, y ficha del trabajador vía ?employeeId=).

@@ -33,6 +33,7 @@ import HseqTemplatesPage from './pages/hseq/HseqTemplatesPage';
 import HseqGeneralRecordsPage from './pages/hseq/HseqGeneralRecordsPage';
 import HseqAlertsPage from './pages/hseq/HseqAlertsPage';
 import HseqLegalRequirementsPage from './pages/hseq/HseqLegalRequirementsPage';
+import HseqReportsPage from './pages/hseq/HseqReportsPage';
 import ProjectHseqPage from './pages/hseq/ProjectHseqPage';
 
 import ExpensesPage from './pages/expenses/ExpensesPage';
@@ -126,6 +127,7 @@ export default function App() {
           <Route path="records" element={<HseqGeneralRecordsPage />} />
           <Route path="alerts" element={<HseqAlertsPage />} />
           <Route path="legal-requirements" element={<HseqLegalRequirementsPage />} />
+          <Route path="reports" element={<HseqReportsPage />} />
           <Route path="templates" element={<HseqTemplatesPage />} />
         </Route>
 

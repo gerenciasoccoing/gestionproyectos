@@ -10,6 +10,7 @@ export default function HseqLayout() {
     { to: 'records', label: t('hseq.tabs.records') },
     { to: 'alerts', label: t('hseq.tabs.alerts') },
     { to: 'legal-requirements', label: t('hseq.tabs.legalRequirements') },
+    { to: 'reports', label: t('hseq.tabs.reports') },
     { to: 'templates', label: t('hseq.tabs.templates') },
   ];
 
