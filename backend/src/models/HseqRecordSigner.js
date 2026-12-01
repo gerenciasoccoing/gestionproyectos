@@ -7,8 +7,9 @@ const { DataTypes } = require('sequelize');
 //
 // signerType distingue CÓMO firma (ver la especificación: "Los firmantes que son usuarios de la
 // plataforma firman dentro de ella; los trabajadores y los firmantes externos firman por link") —
-// la mecánica del link con código de verificación es de la fase (c), todavía no implementada; por
-// ahora este modelo solo registra QUIÉN debe firmar y si ya lo hizo.
+// la mecánica de enlace con código de verificación (fase (c), ver hseqSignatureService.js) solo
+// aplica a signerType 'trabajador'/'externo': signatureToken*/verificationCode* quedan siempre
+// null para un firmante 'plataforma' (ese firma directo, autenticado, sin enlace).
 module.exports = (sequelize) => {
   const HseqRecordSigner = sequelize.define('HseqRecordSigner', {
     id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
@@ -29,6 +30,31 @@ module.exports = (sequelize) => {
     status: { type: DataTypes.ENUM('pendiente', 'firmado'), allowNull: false, defaultValue: 'pendiente' },
     signedAt: { type: DataTypes.DATE, allowNull: true },
     signatureImagePath: { type: DataTypes.STRING, allowNull: true },
+    signerIp: { type: DataTypes.STRING, allowNull: true },
+    signerUserAgent: { type: DataTypes.STRING, allowNull: true },
+
+    // --- Firma por enlace con código de verificación (fase (c), ver hseqSignatureService.js) ---
+    // Correo al que se manda el enlace y el código: para 'trabajador' se copia de Employee.email al
+    // solicitar el enlace (y se exige que exista, mismo criterio que contractSignatureService.js);
+    // para 'externo' lo captura quien solicita el enlace, ya que no hay ninguna ficha de la que
+    // tomarlo. Se guarda acá (no solo se usa al vuelo) para poder reenviar el enlace sin volver a
+    // pedirlo.
+    email: { type: DataTypes.STRING, allowNull: true },
+    // Nunca se guarda el token en claro, solo su hash — mismo criterio que
+    // EmployeeContractDocument/VoucherSignature.
+    signatureTokenHash: { type: DataTypes.STRING, allowNull: true },
+    signatureTokenExpiresAt: { type: DataTypes.DATE, allowNull: true },
+    // El código de 6 dígitos tampoco se guarda en claro. Es un paso ADICIONAL al token del enlace
+    // (que ya de por sí es largo y de un solo uso, ver voucherSignatureService.js): quien abre el
+    // enlace también necesita, en ese momento, acceso a la bandeja de ese correo — el enlace solo
+    // ya no alcanza para firmar.
+    verificationCodeHash: { type: DataTypes.STRING, allowNull: true },
+    verificationCodeExpiresAt: { type: DataTypes.DATE, allowNull: true },
+    verificationCodeAttempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    verificationCodeLastSentAt: { type: DataTypes.DATE, allowNull: true },
+    // Una vez correcto, se guarda cuándo — mientras el enlace no venza, no hace falta volver a
+    // pedir el código para firmar (ver hseqSignatureService.js#signExternal).
+    verificationCodeVerifiedAt: { type: DataTypes.DATE, allowNull: true },
   });
 
   HseqRecordSigner.associate = (models) => {

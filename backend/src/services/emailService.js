@@ -105,6 +105,36 @@ async function sendVoucherSignatureEmail({ to, roleLabel, voucherLabel, signUrl 
   return sendEmail({ to, subject: `Firma el ${voucherLabel}`, html, text });
 }
 
+// Aviso de que hay un registro HSEQ para firmar (ver hseqSignatureService.js#requestExternalSignature)
+// — a diferencia de sendContractSignatureEmail/sendVoucherSignatureEmail, el enlace por sí solo NO
+// alcanza para firmar: la página pública exige además un código de verificación (ver
+// sendHseqVerificationCodeEmail), que se envía en un correo aparte al pedirlo desde ahí.
+async function sendHseqSignatureEmail({ to, roleLabel, recordLabel, signUrl }) {
+  const html = wrapHtml('Tienes un registro HSEQ para firmar', `
+    <p style="color:#526082;font-size:14px;line-height:1.6;">Tienes el registro "${recordLabel}" listo para tu firma como "${roleLabel}".</p>
+    <p style="text-align:center;margin:28px 0;">
+      <a href="${signUrl}" style="background:#2563eb;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">Revisar y firmar</a>
+    </p>
+    <p style="color:#8792ab;font-size:12.5px;line-height:1.6;">Al abrir el enlace te pediremos un código de verificación adicional, que te enviaremos a este mismo correo. Este enlace vence en 7 días.</p>
+  `);
+  const text = `Tienes el registro "${recordLabel}" listo para tu firma como "${roleLabel}".\n\nRevisar y firmar: ${signUrl}\n\nAl abrir el enlace te pediremos un código de verificación adicional, enviado a este mismo correo. Este enlace vence en 7 días.`;
+  return sendEmail({ to, subject: `Firma el registro HSEQ: ${recordLabel}`, html, text });
+}
+
+// Código de 6 dígitos que la página pública de firma HSEQ pide antes de dejar firmar (ver
+// hseqSignatureService.js#sendVerificationCode) — paso adicional al enlace en sí, para que quien
+// firma demuestre en ese momento que tiene acceso a la bandeja, no solo que alguna vez recibió el
+// correo con el enlace.
+async function sendHseqVerificationCodeEmail({ to, code }) {
+  const html = wrapHtml('Tu código de verificación', `
+    <p style="color:#526082;font-size:14px;line-height:1.6;">Usa este código para confirmar tu identidad y firmar el registro HSEQ:</p>
+    <p style="text-align:center;margin:28px 0;font-size:32px;font-weight:700;letter-spacing:0.15em;color:#0f1a2e;">${code}</p>
+    <p style="color:#8792ab;font-size:12.5px;line-height:1.6;">Este código vence en 10 minutos. Si no lo pediste tú, puedes ignorar este correo.</p>
+  `);
+  const text = `Tu código de verificación es: ${code}\n\nVence en 10 minutos. Si no lo pediste tú, puedes ignorar este correo.`;
+  return sendEmail({ to, subject: 'Tu código de verificación — ERGY-PROJECT', html, text });
+}
+
 async function sendCompanyRejectedEmail({ to, companyName, reason }) {
   const html = wrapHtml('Tu solicitud no fue aprobada', `
     <p style="color:#526082;font-size:14px;line-height:1.6;">
@@ -119,5 +149,5 @@ async function sendCompanyRejectedEmail({ to, companyName, reason }) {
 
 module.exports = {
   sendEmail, sendPasswordResetEmail, sendCompanyRequestNotification, sendCompanyRejectedEmail, sendContractSignatureEmail,
-  sendVoucherSignatureEmail,
+  sendVoucherSignatureEmail, sendHseqSignatureEmail, sendHseqVerificationCodeEmail,
 };

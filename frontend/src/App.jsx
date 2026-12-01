@@ -8,6 +8,7 @@ import RegisterCompanyPage from './pages/RegisterCompanyPage';
 import ConfirmationPage from './pages/public/ConfirmationPage';
 import SignContractPage from './pages/public/SignContractPage';
 import SignVoucherPage from './pages/public/SignVoucherPage';
+import SignHseqRecordPage from './pages/public/SignHseqRecordPage';
 import PlatformAdminLoginPage from './pages/platformAdmin/PlatformAdminLoginPage';
 import PlatformAdminDashboardPage from './pages/platformAdmin/PlatformAdminDashboardPage';
 import ProjectsListPage from './pages/ProjectsListPage';
@@ -92,6 +93,7 @@ export default function App() {
       <Route path="/confirm/:token" element={<ConfirmationPage />} />
       <Route path="/sign-contract/:token" element={<SignContractPage />} />
       <Route path="/sign-voucher/:token" element={<SignVoucherPage />} />
+      <Route path="/sign-hseq/:token" element={<SignHseqRecordPage />} />
       <Route path="/sign-material/:token" element={<SignMaterialPage />} />
       <Route path="/platform-admin/login" element={<PlatformAdminLoginPage />} />
       <Route path="/platform-admin" element={<PlatformAdminDashboardPage />} />

@@ -74,6 +74,7 @@ export const hseqRecordsApi = {
   update: (pid, id, data) => client.put(`/projects/${pid}/hseq/records/${id}`, data).then((r) => r.data),
   remove: (pid, id) => client.delete(`/projects/${pid}/hseq/records/${id}`),
   sign: (pid, id, signerId, data) => client.post(`/projects/${pid}/hseq/records/${id}/signers/${signerId}/sign`, data).then((r) => r.data),
+  requestSignature: (pid, id, signerId, email) => client.post(`/projects/${pid}/hseq/records/${id}/signers/${signerId}/request-signature`, { email }).then((r) => r.data),
   personnelRosterPdfUrl: (pid) => hseqPdfUrl(`/projects/${pid}/hseq/records/personnel-roster/pdf`),
   pdfUrl: (pid, id) => hseqPdfUrl(`/projects/${pid}/hseq/records/${id}/pdf`),
 };
@@ -85,8 +86,21 @@ export const generalHseqRecordsApi = {
   update: (id, data) => client.put(`/hseq/records/${id}`, data).then((r) => r.data),
   remove: (id) => client.delete(`/hseq/records/${id}`),
   sign: (id, signerId, data) => client.post(`/hseq/records/${id}/signers/${signerId}/sign`, data).then((r) => r.data),
+  requestSignature: (id, signerId, email) => client.post(`/hseq/records/${id}/signers/${signerId}/request-signature`, { email }).then((r) => r.data),
   pdfUrl: (id) => hseqPdfUrl(`/hseq/records/${id}/pdf`),
   signableUsers: () => client.get('/hseq/records/signable-users').then((r) => r.data),
+};
+
+// Firma por enlace de un registro HSEQ (ver hseqSignatureService.js: enlace + código de
+// verificación) — página pública /sign-hseq/:token, sin sesión. Mismo criterio que
+// voucherSignatureApi/contractSignatureApi: el token largo de la URL es la autenticación; acá
+// además hay un paso de código (sendCode/verifyCode) antes de poder firmar.
+export const hseqSignatureApi = {
+  get: (token) => client.get(`/hseq-signature/${token}`).then((r) => r.data),
+  documentUrl: (token) => `${(import.meta.env.VITE_API_URL || 'http://localhost:4000/api')}/hseq-signature/${token}/document`,
+  sendCode: (token) => client.post(`/hseq-signature/${token}/send-code`).then((r) => r.data),
+  verifyCode: (token, code) => client.post(`/hseq-signature/${token}/verify-code`, { code }).then((r) => r.data),
+  sign: (token, data) => client.post(`/hseq-signature/${token}/sign`, data).then((r) => r.data),
 };
 
 // Catálogo de EPS/fondos de pensión/ARL (ver socialSecurityProviderController.js): precargado con

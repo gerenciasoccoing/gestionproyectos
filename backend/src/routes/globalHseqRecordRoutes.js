@@ -17,5 +17,6 @@ router.post('/', requirePermission('hseq', 'create'), preventDuplicateSubmit, hs
 router.put('/:id', requirePermission('hseq', 'edit'), hseqRecordController.update);
 router.delete('/:id', requirePermission('hseq', 'delete'), hseqRecordController.remove);
 router.post('/:id/signers/:signerId/sign', requirePermission('hseq', 'edit'), hseqRecordController.sign);
+router.post('/:id/signers/:signerId/request-signature', requirePermission('hseq', 'edit'), preventDuplicateSubmit, hseqRecordController.requestSignature);
 
 module.exports = router;

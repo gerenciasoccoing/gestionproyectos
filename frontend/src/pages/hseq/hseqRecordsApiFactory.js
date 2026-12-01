@@ -13,6 +13,7 @@ export function buildHseqRecordsApi(projectId) {
     update: (id, data) => generalHseqRecordsApi.update(id, data),
     remove: (id) => generalHseqRecordsApi.remove(id),
     sign: (id, signerId, data) => generalHseqRecordsApi.sign(id, signerId, data),
+    requestSignature: (id, signerId, email) => generalHseqRecordsApi.requestSignature(id, signerId, email),
     pdfUrl: (id) => generalHseqRecordsApi.pdfUrl(id),
     signableUsers: () => generalHseqRecordsApi.signableUsers(),
   } : {
@@ -23,6 +24,7 @@ export function buildHseqRecordsApi(projectId) {
     update: (id, data) => hseqRecordsApi.update(projectId, id, data),
     remove: (id) => hseqRecordsApi.remove(projectId, id),
     sign: (id, signerId, data) => hseqRecordsApi.sign(projectId, id, signerId, data),
+    requestSignature: (id, signerId, email) => hseqRecordsApi.requestSignature(projectId, id, signerId, email),
     pdfUrl: (id) => hseqRecordsApi.pdfUrl(projectId, id),
     personnelRosterPdfUrl: () => hseqRecordsApi.personnelRosterPdfUrl(projectId),
     // El picker de firmantes 'plataforma' necesita la lista de usuarios de la empresa — no depende

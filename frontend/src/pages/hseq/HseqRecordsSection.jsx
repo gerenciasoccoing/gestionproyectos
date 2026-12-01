@@ -7,11 +7,11 @@ import useSubmitGuard from '../../hooks/useSubmitGuard';
 import SignaturePad from '../../components/SignaturePad';
 import HseqField from './HseqField';
 
-// Pantalla "diligenciar y firmar registros" (fase b-final/c, solo firma en-app por ahora — ver la
-// especificación: firma por enlace de trabajador/externo queda para la fase (c)). Un solo
-// componente usado desde las tres vistas (menú principal, proyecto, ficha del trabajador): lo que
-// cambia es solo projectId/employeeId, nunca la lógica (mismo criterio que el backend, ver
-// hseqRecordController.js).
+// Pantalla "diligenciar y firmar registros" (fases b-final y c completas: firma en-app para roles
+// de plataforma, firma por enlace con código de verificación para trabajador/externo, ver
+// hseqSignatureService.js). Un solo componente usado desde las tres vistas (menú principal,
+// proyecto, ficha del trabajador): lo que cambia es solo projectId/employeeId, nunca la lógica
+// (mismo criterio que el backend, ver hseqRecordController.js).
 export default function HseqRecordsSection({ projectId, employeeId, lockEmployee, title }) {
   const { user, isAdmin } = useAuth();
   const api = useMemo(() => buildHseqRecordsApi(projectId), [projectId]);
@@ -197,7 +197,7 @@ function CreateRecordForm({ api, projectId, employeeId, lockEmployee, onDone, on
                 ))}
               </div>
               <p className="text-xs text-gray-400 mt-2">
-                Los roles que no son usuarios de la plataforma firmarán por enlace una vez esa función esté disponible; por ahora quedan pendientes.
+                Los roles que no son usuarios de la plataforma firman por un enlace que se envía después de crear el registro, desde la sección "Firmas" de abajo.
               </p>
             </div>
           )}
@@ -218,6 +218,9 @@ function RecordDetail({ api, recordId, currentUser, isAdmin, onClose, onChanged 
   const [record, setRecord] = useState(null);
   const [error, setError] = useState('');
   const [signingSignerId, setSigningSignerId] = useState(null);
+  const [linkSignerId, setLinkSignerId] = useState(null);
+  const [linkEmail, setLinkEmail] = useState('');
+  const [linkResult, setLinkResult] = useState(null);
 
   const load = () => api.get(recordId).then(setRecord).catch((err) => setError(extractError(err)));
   useEffect(() => { load(); }, [recordId]);
@@ -229,6 +232,21 @@ function RecordDetail({ api, recordId, currentUser, isAdmin, onClose, onChanged 
       setSigningSignerId(null);
       await load();
       onChanged();
+    } catch (err) {
+      setError(extractError(err));
+    }
+  });
+
+  // "Enviar enlace de firma" (fase (c), ver hseqSignatureService.js) — para 'trabajador' el correo
+  // se resuelve solo del lado del servidor (ficha del trabajador); para 'externo' hay que indicarlo
+  // acá, la primera vez (se guarda para reenvíos). Mismo patrón que VoucherSignaturePanel.
+  const [doRequestLink, requestingLink] = useSubmitGuard(async (signerId) => {
+    setError('');
+    setLinkResult(null);
+    try {
+      const res = await api.requestSignature(recordId, signerId, linkEmail.trim() || undefined);
+      setLinkResult(res);
+      await load();
     } catch (err) {
       setError(extractError(err));
     }
@@ -262,6 +280,7 @@ function RecordDetail({ api, recordId, currentUser, isAdmin, onClose, onChanged 
           {record.signers.map((signer) => {
             const firmado = signer.status === 'firmado';
             const canSignThis = signer.signerType === 'plataforma' && !firmado && (isAdmin || signer.userId === currentUser?.id);
+            const canRequestLink = signer.signerType !== 'plataforma' && !firmado;
             return (
               <div key={signer.id} className="text-sm">
                 <div className="flex items-center justify-between gap-2">
@@ -269,10 +288,8 @@ function RecordDetail({ api, recordId, currentUser, isAdmin, onClose, onChanged 
                     <span className="font-medium">{signer.role}:</span>{' '}
                     {firmado ? (
                       <span className="text-green-700">Firmado por {signer.name} — {formatDateTime(signer.signedAt)}</span>
-                    ) : signer.signerType !== 'plataforma' ? (
-                      <span className="text-gray-400">Pendiente (firma por enlace — próximamente)</span>
                     ) : (
-                      <span className="text-gray-500">Pendiente</span>
+                      <span className="text-gray-500">Pendiente{signer.email ? ` (${signer.email})` : ''}</span>
                     )}
                   </span>
                   {canSignThis && (
@@ -280,10 +297,54 @@ function RecordDetail({ api, recordId, currentUser, isAdmin, onClose, onChanged 
                       Firmar
                     </button>
                   )}
+                  {canRequestLink && (
+                    <button
+                      type="button"
+                      className="text-xs text-blue-600 hover:underline"
+                      onClick={() => {
+                        setLinkSignerId(linkSignerId === signer.id ? null : signer.id);
+                        setLinkEmail(signer.email || '');
+                        setLinkResult(null);
+                      }}
+                    >
+                      {signer.email ? 'Reenviar enlace' : 'Enviar enlace de firma'}
+                    </button>
+                  )}
                 </div>
                 {signingSignerId === signer.id && (
                   <div className="mt-2 max-w-sm">
                     <SignaturePad submitting={signing} onSubmit={(payload) => doSign(signer.id, payload)} />
+                  </div>
+                )}
+                {linkSignerId === signer.id && (
+                  <div className="border border-blue-200 bg-blue-50/50 rounded p-3 mt-2 max-w-sm">
+                    {signer.signerType === 'externo' && (
+                      <>
+                        <label className="block text-xs text-gray-600 mb-1">Correo del firmante</label>
+                        <input
+                          type="email"
+                          className="w-full border border-gray-300 rounded px-2 py-1 text-sm mb-2"
+                          value={linkEmail}
+                          onChange={(e) => setLinkEmail(e.target.value)}
+                        />
+                      </>
+                    )}
+                    {signer.signerType === 'trabajador' && (
+                      <p className="text-xs text-gray-500 mb-2">Se enviará al correo registrado del trabajador en su ficha.</p>
+                    )}
+                    <div className="flex gap-2 items-center">
+                      <Button type="button" className="text-xs px-3 py-1" onClick={() => doRequestLink(signer.id)} loading={requestingLink}>
+                        Enviar
+                      </Button>
+                      <button type="button" className="text-xs text-gray-500 hover:underline" onClick={() => setLinkSignerId(null)}>Cancelar</button>
+                    </div>
+                    {linkResult && (
+                      <div className="text-xs mt-2">
+                        {linkResult.emailSent && <p className="text-green-700">Correo enviado.</p>}
+                        {!linkResult.emailSent && <p className="text-amber-700">El correo no se pudo enviar — copia el enlace y envíalo tú mismo.</p>}
+                        <p className="text-gray-600 break-all mt-1">Enlace: <a className="text-blue-600 hover:underline" href={linkResult.signUrl} target="_blank" rel="noreferrer">{linkResult.signUrl}</a></p>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

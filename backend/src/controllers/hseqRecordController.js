@@ -8,12 +8,12 @@ const { HseqTemplate, HseqRecord, HseqRecordSigner, EmployeeAssignment, Employee
 const { saveGeneratedFile } = require('../middleware/upload');
 const { generateHseqRecordPdf } = require('../services/pdfService');
 const { getLetterheadForProject } = require('../services/letterheadService');
+const { recomputeStatus, requestExternalSignature } = require('../services/hseqSignatureService');
 
-async function recomputeStatus(record) {
-  const pending = await HseqRecordSigner.count({ where: { recordId: record.id, status: 'pendiente' } });
-  record.status = pending === 0 ? 'completado' : 'borrador';
-  await record.save();
-}
+// Nunca se exponen signatureTokenHash/verificationCode* en una respuesta a un usuario autenticado
+// de la empresa: son estado interno del enlace público (ver hseqSignatureService.js), sin uso en
+// esta pantalla y sin motivo para que ni siquiera un hash de ellos viaje al navegador.
+const SIGNER_ATTRIBUTES = ['id', 'recordId', 'role', 'signerType', 'employeeId', 'userId', 'name', 'email', 'status', 'signedAt', 'signatureImagePath'];
 
 // "Las tres vistas usan la misma implementación y los mismos datos" + "Los registros del
 // trabajador a nivel empresa... aparecen automáticamente en cada contrato al que esté asignado" —
@@ -59,7 +59,7 @@ const list = asyncHandler(async (req, res) => {
       { model: HseqTemplate, attributes: ['id', 'code', 'name', 'scope', 'targetType'] },
       { model: Employee, attributes: ['id', 'name', 'documentNumber'] },
       { model: Project, attributes: ['id', 'name', 'contractNumber'] },
-      { model: HseqRecordSigner, as: 'signers' },
+      { model: HseqRecordSigner, as: 'signers', attributes: SIGNER_ATTRIBUTES },
     ],
     order: [['createdAt', 'DESC']],
   });
@@ -81,7 +81,7 @@ const get = asyncHandler(async (req, res) => {
       { model: HseqTemplate },
       { model: Employee, attributes: ['id', 'name', 'documentNumber', 'position'] },
       { model: Project, attributes: ['id', 'name', 'contractNumber'] },
-      { model: HseqRecordSigner, as: 'signers' },
+      { model: HseqRecordSigner, as: 'signers', attributes: SIGNER_ATTRIBUTES },
     ],
   });
   if (!record) throw new ApiError(404, 'Registro no encontrado');
@@ -155,7 +155,7 @@ const create = asyncHandler(async (req, res) => {
     }));
   }
 
-  const full = await HseqRecord.findByPk(record.id, { include: [{ model: HseqRecordSigner, as: 'signers' }] });
+  const full = await HseqRecord.findByPk(record.id, { include: [{ model: HseqRecordSigner, as: 'signers', attributes: SIGNER_ATTRIBUTES }] });
   res.status(201).json(full);
 });
 
@@ -179,8 +179,8 @@ const remove = asyncHandler(async (req, res) => {
 // Firma DENTRO de la plataforma (ver la especificación: "Los firmantes que son usuarios de la
 // plataforma firman dentro de ella") — mismo mecanismo (canvas + nombre) que
 // voucherSignatureService.js#signInApp. Solo el usuario ya asignado a ese rol (o un Administrador)
-// puede firmarlo; un firmante 'trabajador'/'externo' firma por enlace, que es de la fase (c),
-// todavía no implementada — se rechaza con un mensaje claro en vez de dejarlo firmar por aquí.
+// puede firmarlo; un firmante 'trabajador'/'externo' firma por enlace (ver requestSignature abajo y
+// hseqSignatureService.js), nunca por acá.
 const sign = asyncHandler(async (req, res) => {
   const record = await HseqRecord.findByPk(req.params.id);
   if (!record) throw new ApiError(404, 'Registro no encontrado');
@@ -188,7 +188,7 @@ const sign = asyncHandler(async (req, res) => {
   if (!signer) throw new ApiError(404, 'Firmante no encontrado');
   if (signer.status === 'firmado') throw new ApiError(400, 'Este firmante ya firmó.');
   if (signer.signerType !== 'plataforma') {
-    throw new ApiError(400, 'Este firmante firma por enlace — esa función todavía no está disponible.');
+    throw new ApiError(400, 'Este firmante firma por enlace — usa "Enviar enlace de firma" en vez de este botón.');
   }
   if (!req.user.isAdmin && signer.userId !== req.user.id) {
     throw new ApiError(403, 'Solo la persona asignada a este rol puede firmarlo.');
@@ -208,6 +208,15 @@ const sign = asyncHandler(async (req, res) => {
   res.json(signer);
 });
 
+// Genera/reenvía el enlace de firma (con código de verificación) de un firmante 'trabajador' o
+// 'externo' (fase (c), ver hseqSignatureService.js) — acción autenticada (quien la pide ya tiene
+// permiso de edición sobre HSEQ), a diferencia de las que siguen (getSignable/sendCode/verifyCode/
+// signExternal en hseqSignatureController.js), que atiende quien recibe el enlace, sin sesión.
+const requestSignature = asyncHandler(async (req, res) => {
+  const result = await requestExternalSignature({ recordId: req.params.id, signerId: req.params.signerId, email: req.body.email });
+  res.json(result);
+});
+
 // PDF en vivo de un registro ya creado — mismo renderizador que el formato en blanco (ver
 // pdfService.js#generateHseqRecordPdf), ahora con record.data y las firmas ya registradas.
 const pdf = asyncHandler(async (req, res) => {
@@ -216,7 +225,7 @@ const pdf = asyncHandler(async (req, res) => {
       { model: HseqTemplate },
       { model: Employee, attributes: ['id', 'name', 'documentNumber', 'position'] },
       { model: Project, attributes: ['id', 'name', 'contractNumber'] },
-      { model: HseqRecordSigner, as: 'signers' },
+      { model: HseqRecordSigner, as: 'signers', attributes: SIGNER_ATTRIBUTES },
     ],
   });
   if (!record) throw new ApiError(404, 'Registro no encontrado');
@@ -255,4 +264,4 @@ const personnelRosterPdf = asyncHandler(async (req, res) => {
   doc.pipe(res);
 });
 
-module.exports = { list, get, create, update, remove, sign, pdf, personnelRosterPdf, listUsersBrief };
+module.exports = { list, get, create, update, remove, sign, requestSignature, pdf, personnelRosterPdf, listUsersBrief };

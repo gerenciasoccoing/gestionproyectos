@@ -40,6 +40,7 @@ router.use('/material-kardex', require('./materialKardexRoutes'));
 router.use('/sign-material', require('./materialSignatureRoutes'));
 router.use('/hseq/templates', require('./hseqTemplateRoutes'));
 router.use('/hseq/records', require('./globalHseqRecordRoutes'));
+router.use('/hseq-signature', require('./hseqSignatureRoutes'));
 
 router.use('/projects', require('./projectRoutes'));
 router.use('/projects/:projectId/contracts', require('./contractRoutes'));
