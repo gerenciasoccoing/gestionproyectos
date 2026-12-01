@@ -175,7 +175,9 @@ function CreateRecordForm({ api, projectId, employeeId, lockEmployee, onDone, on
       {template && (
         <>
           {template.description && <p className="text-xs text-gray-500 mb-3">{template.description}</p>}
-          {template.fieldsSchema.map((field) => (
+          {/* Los campos con systemSource (empresa/proyecto/trabajador) los resuelve el backend al
+              crear el registro (ver hseqRecordController.js#resolveSystemFields) — nunca se piden acá. */}
+          {template.fieldsSchema.filter((field) => !field.systemSource).map((field) => (
             <HseqField key={field.key} field={field} value={data[field.key]} onChange={(v) => setData({ ...data, [field.key]: v })} editable />
           ))}
 

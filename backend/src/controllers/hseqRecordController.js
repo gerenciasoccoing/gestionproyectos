@@ -16,6 +16,39 @@ const { computeAlerts } = require('../services/hseqAlertService');
 // esta pantalla y sin motivo para que ni siquiera un hash de ellos viaje al navegador.
 const SIGNER_ATTRIBUTES = ['id', 'recordId', 'role', 'signerType', 'employeeId', 'userId', 'name', 'email', 'status', 'signedAt', 'signatureImagePath'];
 
+// Resuelve los campos con systemSource (ver hseqFieldTypes.js#SYSTEM_SOURCES) al crear un
+// registro — nunca se piden en el formulario de captura, se calculan acá y sobrescriben
+// cualquier valor que el frontend llegara a mandar para esas keys. company viene de
+// getLetterheadForProject (consorcio del proyecto si tiene uno, si no la empresa principal), el
+// mismo criterio que usa el PDF para el membrete.
+const SYSTEM_FIELD_GETTERS = {
+  'company.name': (ctx) => ctx.company?.companyName,
+  'company.nit': (ctx) => ctx.company?.nit,
+  'project.name': (ctx) => ctx.project?.name,
+  'project.contractNumber': (ctx) => ctx.project?.contractNumber,
+  'project.client': (ctx) => ctx.project?.client,
+  'employee.name': (ctx) => ctx.employee?.name,
+  'employee.documentNumber': (ctx) => ctx.employee?.documentNumber,
+  'employee.position': (ctx) => ctx.employee?.position,
+  'employee.epsName': (ctx) => ctx.employee?.epsName,
+  'employee.pensionFundName': (ctx) => ctx.employee?.pensionFundName,
+  'employee.arlName': (ctx) => ctx.employee?.arlName,
+  'employee.phone': (ctx) => ctx.employee?.phone,
+  'employee.emergencyContactPhone': (ctx) => ctx.employee?.emergencyContactPhone,
+  'employee.emergencyContactRelationship': (ctx) => ctx.employee?.emergencyContactRelationship,
+};
+
+function resolveSystemFields(fieldsSchema, ctx) {
+  const resolved = {};
+  fieldsSchema.forEach((field) => {
+    if (!field.systemSource) return;
+    const getter = SYSTEM_FIELD_GETTERS[field.systemSource];
+    const value = getter ? getter(ctx) : undefined;
+    if (value !== undefined && value !== null) resolved[field.key] = value;
+  });
+  return resolved;
+}
+
 // Reusado por list() y alerts() — ambos necesitan la plantilla (periodicityDays para las alertas
 // de vencimiento, nombre para mostrar), el trabajador/proyecto para el rótulo, y los firmantes
 // (status para saber qué falta firmar).
@@ -151,6 +184,13 @@ const create = asyncHandler(async (req, res) => {
     }
   });
 
+  const [company, project, employee] = await Promise.all([
+    projectId ? getLetterheadForProject(projectId) : null,
+    projectId ? Project.findByPk(projectId) : null,
+    employeeId ? Employee.findByPk(employeeId) : null,
+  ]);
+  const systemData = resolveSystemFields(template.fieldsSchema, { company, project, employee });
+
   const record = await HseqRecord.create({
     templateId: template.id,
     templateVersion: template.version,
@@ -159,7 +199,7 @@ const create = asyncHandler(async (req, res) => {
     scope,
     projectId,
     employeeId: employeeId || null,
-    data: data || {},
+    data: { ...(data || {}), ...systemData },
     createdBy: req.user.id,
   });
 
