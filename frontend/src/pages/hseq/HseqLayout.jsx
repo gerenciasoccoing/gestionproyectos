@@ -8,6 +8,7 @@ export default function HseqLayout() {
   const { t } = useTranslation();
   const TABS = [
     { to: 'records', label: t('hseq.tabs.records') },
+    { to: 'alerts', label: t('hseq.tabs.alerts') },
     { to: 'templates', label: t('hseq.tabs.templates') },
   ];
 

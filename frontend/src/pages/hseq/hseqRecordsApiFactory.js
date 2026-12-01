@@ -8,6 +8,7 @@ export function buildHseqRecordsApi(projectId) {
   return isGeneral ? {
     isGeneral,
     list: (params) => generalHseqRecordsApi.list(params),
+    alerts: () => generalHseqRecordsApi.alerts(),
     get: (id) => generalHseqRecordsApi.get(id),
     create: (data) => generalHseqRecordsApi.create(data),
     update: (id, data) => generalHseqRecordsApi.update(id, data),
@@ -19,6 +20,7 @@ export function buildHseqRecordsApi(projectId) {
   } : {
     isGeneral,
     list: (params) => hseqRecordsApi.list(projectId, params),
+    alerts: () => hseqRecordsApi.alerts(projectId),
     get: (id) => hseqRecordsApi.get(projectId, id),
     create: (data) => hseqRecordsApi.create(projectId, data),
     update: (id, data) => hseqRecordsApi.update(projectId, id, data),

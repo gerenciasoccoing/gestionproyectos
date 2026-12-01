@@ -31,6 +31,7 @@ import EmployeeDetailPage from './pages/personnel/EmployeeDetailPage';
 import HseqLayout from './pages/hseq/HseqLayout';
 import HseqTemplatesPage from './pages/hseq/HseqTemplatesPage';
 import HseqGeneralRecordsPage from './pages/hseq/HseqGeneralRecordsPage';
+import HseqAlertsPage from './pages/hseq/HseqAlertsPage';
 import ProjectHseqPage from './pages/hseq/ProjectHseqPage';
 
 import ExpensesPage from './pages/expenses/ExpensesPage';
@@ -122,6 +123,7 @@ export default function App() {
         <Route path="hseq" element={<ProtectedRoute module="hseq" action="view"><HseqLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="records" replace />} />
           <Route path="records" element={<HseqGeneralRecordsPage />} />
+          <Route path="alerts" element={<HseqAlertsPage />} />
           <Route path="templates" element={<HseqTemplatesPage />} />
         </Route>
 

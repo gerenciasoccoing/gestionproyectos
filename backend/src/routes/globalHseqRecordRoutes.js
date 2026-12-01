@@ -10,6 +10,7 @@ const hseqRecordController = require('../controllers/hseqRecordController');
 router.use(authenticate, requirePermission('hseq', 'view'));
 
 router.get('/', hseqRecordController.list);
+router.get('/alerts', hseqRecordController.alerts);
 router.get('/signable-users', hseqRecordController.listUsersBrief);
 router.get('/:id', hseqRecordController.get);
 router.get('/:id/pdf', hseqRecordController.pdf);

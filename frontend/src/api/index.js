@@ -69,6 +69,7 @@ export const hseqTemplatesApi = {
 // generalHseqRecordsApi la global (menú principal, y ficha del trabajador vía ?employeeId=).
 export const hseqRecordsApi = {
   list: (pid, params) => client.get(`/projects/${pid}/hseq/records`, { params }).then((r) => r.data),
+  alerts: (pid) => client.get(`/projects/${pid}/hseq/records/alerts`).then((r) => r.data),
   get: (pid, id) => client.get(`/projects/${pid}/hseq/records/${id}`).then((r) => r.data),
   create: (pid, data) => client.post(`/projects/${pid}/hseq/records`, data).then((r) => r.data),
   update: (pid, id, data) => client.put(`/projects/${pid}/hseq/records/${id}`, data).then((r) => r.data),
@@ -81,6 +82,7 @@ export const hseqRecordsApi = {
 
 export const generalHseqRecordsApi = {
   list: (params) => client.get('/hseq/records', { params }).then((r) => r.data),
+  alerts: () => client.get('/hseq/records/alerts').then((r) => r.data),
   get: (id) => client.get(`/hseq/records/${id}`).then((r) => r.data),
   create: (data) => client.post('/hseq/records', data).then((r) => r.data),
   update: (id, data) => client.put(`/hseq/records/${id}`, data).then((r) => r.data),

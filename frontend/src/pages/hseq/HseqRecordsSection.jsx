@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import useSubmitGuard from '../../hooks/useSubmitGuard';
 import SignaturePad from '../../components/SignaturePad';
 import HseqField from './HseqField';
+import HseqAlertsPanel from './HseqAlertsPanel';
 
 // Pantalla "diligenciar y firmar registros" (fases b-final y c completas: firma en-app para roles
 // de plataforma, firma por enlace con código de verificación para trabajador/externo, ver
@@ -28,49 +29,52 @@ export default function HseqRecordsSection({ projectId, employeeId, lockEmployee
   if (records === null) return <Card title={title}><p className="text-sm text-gray-400">Cargando...</p></Card>;
 
   return (
-    <Card title={title} actions={
-      <div className="flex gap-2">
-        {projectId && (
-          <a href={api.personnelRosterPdfUrl?.()} target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline self-center">
-            Lista de personal de ingreso (PDF)
-          </a>
+    <>
+      {!employeeId && <HseqAlertsPanel api={api} compact />}
+      <Card title={title} actions={
+        <div className="flex gap-2">
+          {projectId && (
+            <a href={api.personnelRosterPdfUrl?.()} target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline self-center">
+              Lista de personal de ingreso (PDF)
+            </a>
+          )}
+          <Button onClick={() => setShowCreate((s) => !s)}>{showCreate ? 'Cancelar' : '+ Nuevo registro'}</Button>
+        </div>
+      }>
+        <ErrorText>{error}</ErrorText>
+
+        {showCreate && (
+          <CreateRecordForm
+            api={api} projectId={projectId} employeeId={employeeId} lockEmployee={lockEmployee}
+            onDone={afterCreate} onCancel={() => setShowCreate(false)}
+          />
         )}
-        <Button onClick={() => setShowCreate((s) => !s)}>{showCreate ? 'Cancelar' : '+ Nuevo registro'}</Button>
-      </div>
-    }>
-      <ErrorText>{error}</ErrorText>
 
-      {showCreate && (
-        <CreateRecordForm
-          api={api} projectId={projectId} employeeId={employeeId} lockEmployee={lockEmployee}
-          onDone={afterCreate} onCancel={() => setShowCreate(false)}
-        />
-      )}
+        {detailId && (
+          <RecordDetail
+            api={api} recordId={detailId} currentUser={user} isAdmin={isAdmin}
+            onClose={() => setDetailId(null)} onChanged={load}
+          />
+        )}
 
-      {detailId && (
-        <RecordDetail
-          api={api} recordId={detailId} currentUser={user} isAdmin={isAdmin}
-          onClose={() => setDetailId(null)} onChanged={load}
-        />
-      )}
-
-      <Table columns={['Código', 'Formato', 'Ámbito', 'Trabajador', 'Estado', 'Fecha', '']}>
-        {records.map((r) => (
-          <tr key={r.id} className="border-b border-gray-100">
-            <td className="py-1 pr-3 font-mono text-xs">{r.code}</td>
-            <td className="py-1 pr-3">{r.HseqTemplate?.name}</td>
-            <td className="py-1 pr-3 text-xs">{r.scope === 'empresa' ? 'Empresa' : (r.Project?.name || 'Contrato')}</td>
-            <td className="py-1 pr-3 text-xs">{r.Employee?.name || '-'}</td>
-            <td className="py-1 pr-3"><Badge color={r.status === 'completado' ? 'green' : 'yellow'}>{r.status === 'completado' ? 'Completo' : 'Borrador'}</Badge></td>
-            <td className="py-1 pr-3 text-xs text-gray-500">{formatDateTime(r.createdAt)}</td>
-            <td className="py-1 pr-3 text-right">
-              <button type="button" className="text-blue-600 hover:underline text-xs" onClick={() => setDetailId(r.id)}>Ver / Firmar</button>
-            </td>
-          </tr>
-        ))}
-        {records.length === 0 && <tr><td colSpan={7} className="py-3 text-center text-gray-400">Sin registros.</td></tr>}
-      </Table>
-    </Card>
+        <Table columns={['Código', 'Formato', 'Ámbito', 'Trabajador', 'Estado', 'Fecha', '']}>
+          {records.map((r) => (
+            <tr key={r.id} className="border-b border-gray-100">
+              <td className="py-1 pr-3 font-mono text-xs">{r.code}</td>
+              <td className="py-1 pr-3">{r.HseqTemplate?.name}</td>
+              <td className="py-1 pr-3 text-xs">{r.scope === 'empresa' ? 'Empresa' : (r.Project?.name || 'Contrato')}</td>
+              <td className="py-1 pr-3 text-xs">{r.Employee?.name || '-'}</td>
+              <td className="py-1 pr-3"><Badge color={r.status === 'completado' ? 'green' : 'yellow'}>{r.status === 'completado' ? 'Completo' : 'Borrador'}</Badge></td>
+              <td className="py-1 pr-3 text-xs text-gray-500">{formatDateTime(r.createdAt)}</td>
+              <td className="py-1 pr-3 text-right">
+                <button type="button" className="text-blue-600 hover:underline text-xs" onClick={() => setDetailId(r.id)}>Ver / Firmar</button>
+              </td>
+            </tr>
+          ))}
+          {records.length === 0 && <tr><td colSpan={7} className="py-3 text-center text-gray-400">Sin registros.</td></tr>}
+        </Table>
+      </Card>
+    </>
   );
 }
 

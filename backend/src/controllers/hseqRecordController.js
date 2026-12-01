@@ -9,11 +9,22 @@ const { saveGeneratedFile } = require('../middleware/upload');
 const { generateHseqRecordPdf } = require('../services/pdfService');
 const { getLetterheadForProject } = require('../services/letterheadService');
 const { recomputeStatus, requestExternalSignature } = require('../services/hseqSignatureService');
+const { computeAlerts } = require('../services/hseqAlertService');
 
 // Nunca se exponen signatureTokenHash/verificationCode* en una respuesta a un usuario autenticado
 // de la empresa: son estado interno del enlace público (ver hseqSignatureService.js), sin uso en
 // esta pantalla y sin motivo para que ni siquiera un hash de ellos viaje al navegador.
 const SIGNER_ATTRIBUTES = ['id', 'recordId', 'role', 'signerType', 'employeeId', 'userId', 'name', 'email', 'status', 'signedAt', 'signatureImagePath'];
+
+// Reusado por list() y alerts() — ambos necesitan la plantilla (periodicityDays para las alertas
+// de vencimiento, nombre para mostrar), el trabajador/proyecto para el rótulo, y los firmantes
+// (status para saber qué falta firmar).
+const RECORD_INCLUDES = [
+  { model: HseqTemplate, attributes: ['id', 'code', 'name', 'scope', 'targetType', 'periodicityDays'] },
+  { model: Employee, attributes: ['id', 'name', 'documentNumber'] },
+  { model: Project, attributes: ['id', 'name', 'contractNumber'] },
+  { model: HseqRecordSigner, as: 'signers', attributes: SIGNER_ATTRIBUTES },
+];
 
 // "Las tres vistas usan la misma implementación y los mismos datos" + "Los registros del
 // trabajador a nivel empresa... aparecen automáticamente en cada contrato al que esté asignado" —
@@ -53,17 +64,28 @@ const list = asyncHandler(async (req, res) => {
     where.scope = 'empresa';
   }
 
-  const records = await HseqRecord.findAll({
-    where,
-    include: [
-      { model: HseqTemplate, attributes: ['id', 'code', 'name', 'scope', 'targetType'] },
-      { model: Employee, attributes: ['id', 'name', 'documentNumber'] },
-      { model: Project, attributes: ['id', 'name', 'contractNumber'] },
-      { model: HseqRecordSigner, as: 'signers', attributes: SIGNER_ATTRIBUTES },
-    ],
-    order: [['createdAt', 'DESC']],
-  });
+  const records = await HseqRecord.findAll({ where, include: RECORD_INCLUDES, order: [['createdAt', 'DESC']] });
   res.json(records);
+});
+
+// Alertas de vencimiento y de firma pendiente (fase d, ver hseqAlertService.js) — a diferencia de
+// list(), la vista global NO se restringe a scope='empresa': quien mira las alertas quiere ver
+// TODO lo que necesita atención en la empresa, no solo lo de nivel empresa (eso es solo un filtro
+// de conveniencia para la lista de registros, no tiene sentido para una vista de "qué falta").
+// Dentro de un proyecto sí se mantiene acotado a ese contrato + su personal, igual que list().
+const alerts = asyncHandler(async (req, res) => {
+  const where = {};
+  if (req.params.projectId) {
+    const activeEmployeeIds = (await EmployeeAssignment.findAll({
+      where: { projectId: req.params.projectId, status: 'activo' }, attributes: ['employeeId'],
+    })).map((a) => a.employeeId);
+    where[Op.or] = [
+      { scope: 'contrato', projectId: req.params.projectId },
+      { scope: 'empresa', employeeId: activeEmployeeIds.length ? activeEmployeeIds : null },
+    ];
+  }
+  const records = await HseqRecord.findAll({ where, include: RECORD_INCLUDES });
+  res.json(computeAlerts(records));
 });
 
 // Para el selector de "quién firma" de un rol 'platformUser' al crear un registro — igual criterio
@@ -264,4 +286,4 @@ const personnelRosterPdf = asyncHandler(async (req, res) => {
   doc.pipe(res);
 });
 
-module.exports = { list, get, create, update, remove, sign, requestSignature, pdf, personnelRosterPdf, listUsersBrief };
+module.exports = { list, alerts, get, create, update, remove, sign, requestSignature, pdf, personnelRosterPdf, listUsersBrief };
