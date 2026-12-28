@@ -6,7 +6,42 @@ const ApiError = require('../utils/ApiError');
 // requiere tocar este archivo. Llamada directa por fetch (sin SDK), igual que la integración de
 // LoroAPI ya existente en el proyecto.
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
-const ANTHROPIC_MODEL = process.env.ANTHROPIC_VISION_MODEL || 'claude-sonnet-4-5-20250929';
+const DEFAULT_MODEL = 'claude-sonnet-5-6';
+// Modelos ya retirados por Anthropic (la API responde 404). Si el .env del servidor todavía
+// apunta a uno de ellos, se usa DEFAULT_MODEL en su lugar.
+const RETIRED_MODELS = new Set(['claude-sonnet-4-5-20250929', 'claude-sonnet-4-5']);
+
+function resolveModel(configured) {
+  const model = (configured || '').trim();
+  if (!model) return DEFAULT_MODEL;
+  if (RETIRED_MODELS.has(model)) {
+    console.warn(`[aiVisionService] ANTHROPIC_VISION_MODEL=${model} fue retirado por Anthropic; se usa ${DEFAULT_MODEL}. Actualiza el .env.`);
+    return DEFAULT_MODEL;
+  }
+  return model;
+}
+
+const ANTHROPIC_MODEL = resolveModel(process.env.ANTHROPIC_VISION_MODEL);
+
+// El modelo actual siempre razona antes de responder, y ese razonamiento cuenta dentro de
+// max_tokens; además el mismo texto ocupa ~30% más tokens que en Sonnet 4.5. Se amplía el límite
+// que pide cada extractor para que la respuesta no se corte.
+const THINKING_HEADROOM_TOKENS = 8000;
+
+function buildRequestBody(content, maxTokens) {
+  return JSON.stringify({
+    model: ANTHROPIC_MODEL,
+    max_tokens: Math.ceil(maxTokens * 1.3) + THINKING_HEADROOM_TOKENS,
+    // Esfuerzo bajo: son lecturas/redacciones directas y nginx corta la petición a los 120 s.
+    output_config: { effort: 'low' },
+    messages: [{ role: 'user', content }],
+  });
+}
+
+// La respuesta puede empezar con un bloque "thinking": se toman solo los bloques de texto.
+function getResponseText(data) {
+  return (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+}
 
 function isConfigured() {
   return Boolean(process.env.ANTHROPIC_API_KEY);
@@ -43,11 +78,7 @@ async function callClaude(contentBlock, instructions, schemaDescription, maxToke
         'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify({
-        model: ANTHROPIC_MODEL,
-        max_tokens: maxTokens,
-        messages: [{ role: 'user', content: [contentBlock, { type: 'text', text: prompt }] }],
-      }),
+      body: buildRequestBody([contentBlock, { type: 'text', text: prompt }], maxTokens),
     });
   } catch (err) {
     throw new ApiError(502, `No se pudo contactar al servicio de IA: ${err.message}`);
@@ -59,7 +90,11 @@ async function callClaude(contentBlock, instructions, schemaDescription, maxToke
   }
 
   const data = await res.json();
-  const text = data.content?.[0]?.text || '';
+  const text = getResponseText(data);
+
+  if (data.stop_reason === 'refusal') {
+    throw new ApiError(502, 'La IA no pudo procesar este documento. Intenta con otro archivo o registra los datos manualmente.');
+  }
 
   // La causa más común de un JSON incompleto/inválido es que la respuesta se cortó porque el
   // documento tenía demasiado contenido (ej. un presupuesto con muchísimos ítems) para el
@@ -116,11 +151,7 @@ async function generateText(prompt, maxTokens = 900) {
         'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify({
-        model: ANTHROPIC_MODEL,
-        max_tokens: maxTokens,
-        messages: [{ role: 'user', content: prompt }],
-      }),
+      body: buildRequestBody(prompt, maxTokens),
     });
   } catch (err) {
     console.error(`[aiVisionService] generateText: no se pudo contactar al servicio de IA: ${err.message}`);
@@ -134,7 +165,7 @@ async function generateText(prompt, maxTokens = 900) {
   }
 
   const data = await res.json();
-  const text = (data.content?.[0]?.text || '').trim();
+  const text = getResponseText(data).trim();
   return text || null;
 }
 
