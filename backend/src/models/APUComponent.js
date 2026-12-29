@@ -18,7 +18,10 @@ module.exports = (sequelize) => {
     // Etiqueta manual (ej. "Motocarro") cuando el componente no referencia un insumo de la Base
     // de Precios (antes solo se usaba para Transporte; ahora también en material/personal/
     // herramienta de un APU de proyecto — ver APU.projectId — donde priceItemId siempre es null).
-    description: { type: DataTypes.STRING, allowNull: true },
+    // TEXT: un insumo leído de un APU real (ver projectApuService.js) puede traer un nombre tan
+    // largo como el del propio APU — mismo motivo que APU.name, ver migración
+    // migrateApuTextColumns.js. Nunca se trunca al guardar.
+    description: { type: DataTypes.TEXT, allowNull: true },
     // Unidad manual (ej. "kg", "jornal", "viaje") cuando el componente no referencia un insumo de
     // la Base de Precios: para uno que sí lo referencia, la unidad sale de priceItem.unit. Sin
     // esto, un componente de un APU de proyecto no tendría cómo mostrar/exportar su unidad.

@@ -6,7 +6,12 @@ module.exports = (sequelize) => {
     // Aislamiento multi-tenant (ver applyTenantScoping.js): asignado automáticamente por los
     // hooks de Sequelize a partir del usuario autenticado, nunca a mano en un controlador.
     companyId: { type: DataTypes.UUID, allowNull: true },
-    name: { type: DataTypes.STRING, allowNull: false },
+    // TEXT (no STRING/VARCHAR(255)): el nombre de un APU real puede ser la especificación técnica
+    // completa del insumo (ej. "Suministro e instalación de Regulador de Carga... corriente
+    // nocturna inversa.", 324 caracteres) — un VARCHAR(255) cortaba la carga con "value too long
+    // for type character varying(255)" en vez de guardarlo completo (ver migración
+    // migrateApuTextColumns.js). Nunca se trunca al guardar.
+    name: { type: DataTypes.TEXT, allowNull: false },
     unit: { type: DataTypes.STRING, allowNull: false },
     // Código de referencia externo (ej. listado oficial de precios unitarios), para poder
     // reimportar/actualizar sin duplicar. Opcional.

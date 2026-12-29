@@ -13,10 +13,15 @@ module.exports = (sequelize) => {
     // null, para que la columna de código nunca quede vacía. Único a nivel de toda la base (ver
     // budgetService.generateUniqueItemCode, que también evita coincidir con un código de APU).
     itemCode: { type: DataTypes.STRING, allowNull: true, unique: true },
-    description: { type: DataTypes.STRING, allowNull: false },
+    // TEXT (no STRING/VARCHAR(255)): un ítem de un APU real puede traer una descripción de
+    // decenas de líneas (especificaciones técnicas completas del insumo, ej. un regulador de
+    // carga solar con todas sus protecciones) — un VARCHAR(255) cortaba la carga con "value too
+    // long for type character varying(255)" en vez de guardar el texto completo (ver migración
+    // migrateApuTextColumns.js). Nunca se trunca al guardar.
+    description: { type: DataTypes.TEXT, allowNull: false },
     // Aclaración opcional del usuario, independiente de la descripción (que cuando el ítem viene
     // de un APU se autocompleta con el nombre del APU y no debe pedirse ni duplicarse a mano).
-    notes: { type: DataTypes.STRING, allowNull: true },
+    notes: { type: DataTypes.TEXT, allowNull: true },
     unit: { type: DataTypes.STRING, allowNull: false },
     quantity: { type: DataTypes.DECIMAL(18, 4), allowNull: false, validate: { min: 0 } },
     unitCost: { type: DataTypes.DECIMAL(18, 2), allowNull: false, validate: { min: 0 } },

@@ -10,7 +10,10 @@ module.exports = (sequelize) => {
     // Código de referencia externo (ej. listado oficial de precios unitarios). Opcional, pero si
     // se informa se usa como criterio principal de coincidencia al reimportar/actualizar.
     code: { type: DataTypes.STRING, allowNull: true },
-    name: { type: DataTypes.STRING, allowNull: false },
+    // TEXT: el nombre de un insumo real (sobre todo de mano de obra/material leído de un APU) puede
+    // ser una descripción técnica larga — mismo motivo que APU.name, ver migración
+    // migrateApuTextColumns.js. Nunca se trunca al guardar.
+    name: { type: DataTypes.TEXT, allowNull: false },
     unit: { type: DataTypes.STRING, allowNull: false },
     currentValue: { type: DataTypes.DECIMAL(18, 2), allowNull: false, validate: { min: 0 } },
   });

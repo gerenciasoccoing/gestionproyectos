@@ -68,6 +68,25 @@ function setCell(ws, address, value, style) {
   return cell;
 }
 
+// Excel NO ajusta solo el alto de una fila para que el texto con wrapText quepa completo cuando la
+// celda está FUSIONADA (es una limitación conocida de Excel, no de ExcelJS): una descripción larga
+// (ej. la especificación técnica completa de un insumo, de cientos de caracteres) quedaría
+// visualmente recortada dentro de su celda en vez de mostrarse completa envuelta en varias líneas.
+// Se estima cuántas líneas necesita (≈1 carácter por unidad de ancho de columna, una
+// aproximación razonada para Calibri 10-11pt) y se reparte esa altura entre las filas fusionadas.
+function setWrappedRowHeight(ws, startRow, endRow, text, colWidthUnits, { fontSize = 10 } = {}) {
+  const charsPerLine = Math.max(10, colWidthUnits);
+  const lines = Math.max(1, Math.ceil(String(text || '').length / charsPerLine));
+  const lineHeightPt = fontSize * 1.4;
+  const totalNeeded = Math.max(15, lines * lineHeightPt);
+  const rowCount = endRow - startRow + 1;
+  const perRow = totalNeeded / rowCount;
+  for (let r = startRow; r <= endRow; r++) {
+    const row = ws.getRow(r);
+    row.height = Math.max(row.height || 15, perRow);
+  }
+}
+
 // Una fila "placeholder" cuando una sección no tiene componentes, para que la fórmula de
 // SUBTOTAL (que suma un rango de filas) siga siendo válida.
 const EMPTY_ROW_LABEL = '(sin ítems)';
@@ -117,6 +136,7 @@ function writeApuSheet(ws, data, { itemLabel, elaboroNombre, revisoNombre, compa
   setCell(ws, `B${itemRow1}`, 'ITEM', { bold: true, fill: GRAY_FILL });
   setCell(ws, `B${itemRow2}`, data.apu.code || '-', { bold: true, fill: GRAY_FILL });
   mergeAndStyle(ws, `C${itemRow1}:H${itemRow2}`, data.apu.name, { bold: true, fill: GRAY_FILL, wrap: true });
+  setWrappedRowHeight(ws, itemRow1, itemRow2, data.apu.name, 78);
   setCell(ws, `I${itemRow1}`, 'UND', { bold: true, fill: GRAY_FILL });
   setCell(ws, `I${itemRow2}`, data.apu.unit, { bold: true, fill: GRAY_FILL });
   r += 3; // deja una fila en blanco tras el bloque
@@ -164,6 +184,7 @@ function writeApuSheet(ws, data, { itemLabel, elaboroNombre, revisoNombre, compa
     (row, item) => {
       setCell(ws, `B${row}`, item.code, {});
       mergeAndStyle(ws, `C${row}:E${row}`, item.description, { align: 'left', wrap: true });
+      setWrappedRowHeight(ws, row, row, item.description, 43);
       setCell(ws, `F${row}`, item.unit, {});
       // Cuando no hay insumo propio (fila sintética de "otros costos directos", ver
       // apuExportService: vUnit/rend vienen null y el valor ya resuelto está en item.parcial), el
@@ -192,6 +213,7 @@ function writeApuSheet(ws, data, { itemLabel, elaboroNombre, revisoNombre, compa
     (row, item) => {
       setCell(ws, `B${row}`, item.code, {});
       mergeAndStyle(ws, `C${row}:E${row}`, item.description, { align: 'left', wrap: true });
+      setWrappedRowHeight(ws, row, row, item.description, 43);
       setCell(ws, `F${row}`, Number(item.cantDesp), { numFmt: QTY_FMT });
       setCell(ws, `G${row}`, item.unit, {});
       setCell(ws, `H${row}`, item.vUnit, { numFmt: CURRENCY_FMT });
@@ -224,6 +246,7 @@ function writeApuSheet(ws, data, { itemLabel, elaboroNombre, revisoNombre, compa
     (row, item) => {
       setCell(ws, `B${row}`, item.code, {});
       setCell(ws, `C${row}`, item.description, { align: 'left', wrap: true });
+      setWrappedRowHeight(ws, row, row, item.description, 22);
       setCell(ws, `D${row}`, Number(item.cant), { numFmt: '0.00' });
       setCell(ws, `E${row}`, item.jornal, { numFmt: CURRENCY_FMT });
       setCell(ws, `F${row}`, 1 + Number(item.prestPercent) / 100, { numFmt: '0.00' });
@@ -248,7 +271,9 @@ function writeApuSheet(ws, data, { itemLabel, elaboroNombre, revisoNombre, compa
     data.transporte,
     (row, item) => {
       setCell(ws, `B${row}`, item.code, {});
-      setCell(ws, `C${row}`, item.percent != null ? `${item.description} (${item.percent}% sobre materiales)` : item.description, { align: 'left', wrap: true });
+      const transportLabel = item.percent != null ? `${item.description} (${item.percent}% sobre materiales)` : item.description;
+      setCell(ws, `C${row}`, transportLabel, { align: 'left', wrap: true });
+      setWrappedRowHeight(ws, row, row, transportLabel, 22);
       if (item.percent != null) {
         setCell(ws, `D${row}`, '-', {});
         setCell(ws, `G${row}`, item.parcial, { numFmt: CURRENCY_FMT });
@@ -357,7 +382,8 @@ async function generateBudgetWithApuAnnexExcelBuffer({ project, items, apuDataBy
   items.forEach((it) => {
     const apuCode = it.apuId ? (apuDataById.get(it.apuId)?.apu.code || '-') : '-';
     setCell(summary, `A${row}`, apuCode, { align: 'left', border: BOX_BORDER });
-    setCell(summary, `B${row}`, it.description, { align: 'left', border: BOX_BORDER });
+    setCell(summary, `B${row}`, it.description, { align: 'left', wrap: true, border: BOX_BORDER });
+    setWrappedRowHeight(summary, row, row, it.description, 40);
     setCell(summary, `C${row}`, it.unit, { border: BOX_BORDER });
     setCell(summary, `D${row}`, Number(it.quantity), { numFmt: QTY_FMT, border: BOX_BORDER });
     setCell(summary, `E${row}`, Number(it.unitCost), { numFmt: CURRENCY_FMT, border: BOX_BORDER });
@@ -405,7 +431,8 @@ async function generateResourceConsolidationExcelBuffer({ project, consolidation
       mergeAndStyle(ws, `A${row}:C${row}`, EMPTY_ROW_LABEL, { align: 'center', border: BOX_BORDER });
     } else {
       rows.forEach((r) => {
-        setCell(ws, `A${row}`, r.name, { border: BOX_BORDER });
+        setCell(ws, `A${row}`, r.name, { wrap: true, border: BOX_BORDER });
+        setWrappedRowHeight(ws, row, row, r.name, 40);
         setCell(ws, `B${row}`, r.unit, { align: 'center', border: BOX_BORDER });
         setCell(ws, `C${row}`, Number(r.quantity), { align: 'center', numFmt: QTY_FMT, border: BOX_BORDER });
         row += 1;
@@ -433,7 +460,8 @@ async function generateScheduleExcelBuffer({ project, schedule }) {
   } else {
     schedule.items.forEach((it) => {
       setCell(ws, `A${row}`, it.sequenceOrder, { align: 'center', border: BOX_BORDER });
-      setCell(ws, `B${row}`, it.description, { align: 'left', border: BOX_BORDER });
+      setCell(ws, `B${row}`, it.description, { align: 'left', wrap: true, border: BOX_BORDER });
+      setWrappedRowHeight(ws, row, row, it.description, 45);
       setCell(ws, `C${row}`, it.unit, { align: 'center', border: BOX_BORDER });
       setCell(ws, `D${row}`, it.quantity, { align: 'center', numFmt: QTY_FMT, border: BOX_BORDER });
       setCell(ws, `E${row}`, it.plannedStart, { align: 'center', border: BOX_BORDER });

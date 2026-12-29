@@ -311,6 +311,18 @@ async function applyPostSyncFixups() {
   await sequelize.query('ALTER TABLE "PurchaseOrderItems" ALTER COLUMN "name" TYPE TEXT;');
   await sequelize.query('ALTER TABLE "ExpenseItems" ALTER COLUMN "description" TYPE TEXT;');
 
+  // Mismo bug, mismo arreglo, ahora en Presupuesto del Proyecto > modo con APU: un análisis de
+  // precio unitario real trae nombres que son la especificación técnica completa del insumo (ej.
+  // "Suministro e instalación de Regulador de Carga... corriente nocturna inversa.", 324
+  // caracteres) — APU.name/APUComponent.description/BudgetItem.description/PriceItem.name eran
+  // STRING (VARCHAR 255) y tumbaban la carga con "value too long for type character varying(255)".
+  // BudgetItem.notes se ajusta junto por el mismo motivo (aclaración libre del usuario).
+  await sequelize.query('ALTER TABLE "APUs" ALTER COLUMN "name" TYPE TEXT;');
+  await sequelize.query('ALTER TABLE "APUComponents" ALTER COLUMN "description" TYPE TEXT;');
+  await sequelize.query('ALTER TABLE "BudgetItems" ALTER COLUMN "description" TYPE TEXT;');
+  await sequelize.query('ALTER TABLE "BudgetItems" ALTER COLUMN "notes" TYPE TEXT;');
+  await sequelize.query('ALTER TABLE "PriceItems" ALTER COLUMN "name" TYPE TEXT;');
+
   // PaymentReceipt.filePath pasó de obligatorio a opcional: ahora un registro también puede venir
   // de calcular la nómina (payrollService.js), que no parte de un archivo subido a mano. Mismo
   // problema conocido: sync({alter:true}) no relaja un NOT NULL existente por sí solo.

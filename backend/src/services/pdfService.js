@@ -647,16 +647,21 @@ function generateQuotationPdf({ quotation, items, company, aiu }) {
   doc.font('Helvetica').fontSize(9);
   let subtotalDirect = 0;
   let totalAiu = 0;
+  const descWidth = 200;
   items.forEach((item) => {
-    if (y > 720) { doc.addPage(); y = 50; }
-    doc.text(item.description, colX.desc, y, { width: 200 });
+    // Alto de fila dinámico: una descripción larga (puede ser la especificación técnica completa
+    // de un ítem con APU) envuelve a más de una línea dentro de sus 200pt de ancho; con un alto
+    // fijo de 18pt, la fila siguiente quedaba escrita encima de las líneas que no cupieron.
+    const rowHeight = Math.max(18, doc.heightOfString(item.description, { width: descWidth }) + 4);
+    if (y + rowHeight > 720) { doc.addPage(); y = 50; }
+    doc.text(item.description, colX.desc, y, { width: descWidth });
     doc.text(item.unit, colX.unit, y);
     doc.text(String(item.quantity), colX.qty, y);
     doc.text(money(item.unitCost), colX.unitCost, y);
     doc.text(money(item.totalCost), colX.total, y);
     subtotalDirect += Number(item.directSubtotal ?? item.totalCost);
     totalAiu += Number(item.aiuAmount ?? 0);
-    y += 18;
+    y += rowHeight;
   });
 
   const total = subtotalDirect + totalAiu;
@@ -705,13 +710,19 @@ function drawApuAnalysis(doc, data, { itemLabel, elaboroNombre, revisoNombre, co
   doc.font('Helvetica-Bold').fontSize(14).fillColor('#000').text('ANÁLISIS UNITARIOS', left + 80, y, { width: right - left - 80, align: 'center' });
   y += 24;
   if (itemLabel) {
-    doc.font('Helvetica').fontSize(9).text(itemLabel, left + 80, y, { width: right - left - 80, align: 'center' });
-    y += 14;
+    // Alto dinámico: itemLabel es la descripción del ítem (puede ser la especificación técnica
+    // completa de un insumo, de cientos de caracteres) — con un alto fijo, "Código: ... Unidad:
+    // ..." que sigue abajo quedaría escrito encima de las líneas que no cupieron en una sola.
+    const labelWidth = right - left - 80;
+    doc.font('Helvetica').fontSize(9).text(itemLabel, left + 80, y, { width: labelWidth, align: 'center' });
+    y += doc.heightOfString(itemLabel, { width: labelWidth, align: 'center' }) + 4;
   }
   y = Math.max(y, doc.y) + 6;
 
-  doc.font('Helvetica-Bold').fontSize(10).text(`Ítem: ${data.apu.name}`, left, y);
-  y += 14;
+  const nameLine = `Ítem: ${data.apu.name}`;
+  const nameWidth = right - left;
+  doc.font('Helvetica-Bold').fontSize(10).text(nameLine, left, y, { width: nameWidth });
+  y += doc.heightOfString(nameLine, { width: nameWidth }) + 4;
   doc.font('Helvetica').fontSize(9).text(`Código: ${data.apu.code || '-'}    Unidad: ${data.apu.unit}`, left, y);
   y += 20;
 
@@ -874,17 +885,21 @@ function generateBudgetWithApuAnnexPdf({ project, budget, items, apuDataById, el
   let y = tableTop + 20;
   doc.font('Helvetica').fontSize(9);
   let total = 0;
+  const budgetDescWidth = 160;
   items.forEach((item) => {
-    if (y > 720) { doc.addPage(); y = 50; }
+    // Alto de fila dinámico — mismo criterio que generateQuotationPdf: una descripción larga no
+    // debe quedar escrita encima de la fila siguiente.
+    const rowHeight = Math.max(18, doc.heightOfString(item.description, { width: budgetDescWidth }) + 4);
+    if (y + rowHeight > 720) { doc.addPage(); y = 50; }
     const apuCode = item.apuId ? (apuDataById.get(item.apuId)?.apu.code || '-') : '-';
     doc.text(apuCode, colX.code, y, { width: 50 });
-    doc.text(item.description, colX.desc, y, { width: 160 });
+    doc.text(item.description, colX.desc, y, { width: budgetDescWidth });
     doc.text(item.unit, colX.unit, y);
     doc.text(String(item.quantity), colX.qty, y);
     doc.text(money(item.unitCost), colX.unitCost, y);
     doc.text(money(item.totalCost), colX.total, y);
     total += Number(item.totalCost);
-    y += 18;
+    y += rowHeight;
   });
   y += 8;
   doc.moveTo(350, y).lineTo(545, y).stroke();

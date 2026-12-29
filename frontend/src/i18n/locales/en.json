@@ -414,7 +414,47 @@
           "directCost": "Direct cost",
           "aiuApplied": "Applied overhead/profit ({{percent}}%)",
           "totalWithAiu": "Total unit price",
-          "sectionSubtotal": "Subtotal: {{amount}}"
+          "sectionSubtotal": "Subtotal: {{amount}}",
+          "laborTable": {
+            "name": "Resource",
+            "unit": "Unit",
+            "quantity": "Quantity",
+            "yield": "Yield",
+            "dailyValue": "Daily value",
+            "benefits": "Benefits",
+            "fileTotal": "Total (file)",
+            "calculatedTotal": "Total (calculated)"
+          },
+          "laborNeedsReview": "Needs review before confirming",
+          "laborFlags": {
+            "missing_quantity": "Quantity is missing.",
+            "missing_daily_value": "Daily value is missing.",
+            "missing_yield": "Yield is missing — the total was not divided without this value.",
+            "zero_or_invalid_yield": "Yield is zero or invalid — the total was not divided.",
+            "missing_benefits": "Benefits are missing from the file — no value was assumed.",
+            "unparseable_benefits": "Could not parse the benefits format.",
+            "negative_benefits": "Benefits cannot be negative.",
+            "benefits_absolute_no_daily_value": "Benefits appear to be a peso amount, but the daily value is missing to convert it to a percentage.",
+            "total_mismatch": "The calculated value does not match the file's (with or without benefits included)."
+          },
+          "laborInfoFlags": {
+            "benefits_already_included": "The file's daily value already included benefits — they were not added twice."
+          },
+          "needLaborReview": "Some labor rows need review before confirming (highlighted in red).",
+          "verification": {
+            "title": "Verification against the file",
+            "materials": "Materials",
+            "labor": "Labor",
+            "equipment": "Equipment & tools",
+            "transport": "Transport",
+            "apuUnitPrice": "Breakdown unit price",
+            "match": "Matches",
+            "mismatch": "Does not match",
+            "noFileValue": "File does not provide this value",
+            "incomplete": "Pending labor resolution",
+            "calculated": "Calculated: {{amount}}",
+            "fileValue": "File: {{amount}}"
+          }
         }
       },
       "progress": {

@@ -414,7 +414,47 @@
           "directCost": "Costo directo",
           "aiuApplied": "AIU aplicado ({{percent}}%)",
           "totalWithAiu": "Valor unitario total",
-          "sectionSubtotal": "Subtotal: {{amount}}"
+          "sectionSubtotal": "Subtotal: {{amount}}",
+          "laborTable": {
+            "name": "Recurso",
+            "unit": "Unidad",
+            "quantity": "Cantidad",
+            "yield": "Rendimiento",
+            "dailyValue": "Valor día",
+            "benefits": "Prestaciones",
+            "fileTotal": "Valor total (archivo)",
+            "calculatedTotal": "Valor total (calculado)"
+          },
+          "laborNeedsReview": "Revisar antes de confirmar",
+          "laborFlags": {
+            "missing_quantity": "Falta la cantidad.",
+            "missing_daily_value": "Falta el valor día.",
+            "missing_yield": "Falta el rendimiento — no se dividió el total sin este dato.",
+            "zero_or_invalid_yield": "El rendimiento es cero o inválido — no se dividió el total.",
+            "missing_benefits": "Faltan las prestaciones en el archivo — no se asumió ningún valor.",
+            "unparseable_benefits": "No se pudo interpretar el formato de las prestaciones.",
+            "negative_benefits": "Las prestaciones no pueden ser negativas.",
+            "benefits_absolute_no_daily_value": "Las prestaciones parecen venir en pesos, pero falta el valor día para convertirlas a porcentaje.",
+            "total_mismatch": "El valor calculado no coincide con el del archivo (ni con ni sin prestaciones incluidas)."
+          },
+          "laborInfoFlags": {
+            "benefits_already_included": "El valor día del archivo ya incluía las prestaciones — no se sumaron dos veces."
+          },
+          "needLaborReview": "Hay filas de mano de obra que necesitan revisión antes de confirmar (resaltadas en rojo).",
+          "verification": {
+            "title": "Verificación contra el archivo",
+            "materials": "Materiales",
+            "labor": "Mano de obra",
+            "equipment": "Equipos y herramientas",
+            "transport": "Transporte",
+            "apuUnitPrice": "Valor unitario del APU",
+            "match": "Coincide",
+            "mismatch": "No coincide",
+            "noFileValue": "El archivo no trae este valor",
+            "incomplete": "Pendiente de resolver mano de obra",
+            "calculated": "Calculado: {{amount}}",
+            "fileValue": "Archivo: {{amount}}"
+          }
         }
       },
       "progress": {
