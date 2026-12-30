@@ -23,6 +23,8 @@ router.use('/public-holidays', require('./publicHolidayRoutes'));
 router.use('/expenses', require('./globalExpenseRoutes'));
 router.use('/admin-expenses/report', require('./adminExpenseReportRoutes'));
 router.use('/employees', require('./globalEmployeeRoutes'));
+router.use('/personnel-dashboard', require('./personnelDashboardRoutes'));
+router.use('/positions', require('./positionRoutes'));
 router.use('/platform-admin', require('./platformAdminRoutes'));
 router.use('/employee-contract-types', require('./employeeContractTypeRoutes'));
 router.use('/social-security-providers', require('./socialSecurityProviderRoutes'));

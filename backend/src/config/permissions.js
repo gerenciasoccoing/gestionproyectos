@@ -42,6 +42,14 @@ const MODULES = [
   // campos) queda restringido a Administrador dentro del controlador mismo, no por un módulo
   // separado, igual criterio que Administración > Roles ya restringe por req.user.isAdmin.
   'hseq',
+  // Visibilidad de campos sensibles de Personal (salario, afiliaciones de salud/pensión/ARL,
+  // cuenta bancaria, disciplina, acoso) — módulo aparte de 'personal' con el mismo criterio que
+  // 'gastos_admin': por defecto solo Administrador y Gerente de Proyecto lo reciben (ver
+  // DEFAULT_ROLE_PERMISSIONS abajo, que les da TODOS los módulos); cualquier otro rol que necesite
+  // ver estos campos se le asigna desde Administración > Roles, sin tocar código. Solo importa la
+  // acción 'view' en la práctica (ver employeeController.js#maskSensitiveFields), pero se dan los 4
+  // verbos estándar por consistencia con el resto de MODULES.
+  'personal_sensible',
 ];
 
 const ACTIONS = ['view', 'create', 'edit', 'delete'];

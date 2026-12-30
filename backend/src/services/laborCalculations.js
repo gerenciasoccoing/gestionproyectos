@@ -3,7 +3,7 @@
 // fuente de verdad para que los tres usen exactamente la misma convención de días y de auxilio de
 // transporte, en vez de fórmulas ligeramente distintas mantenidas por separado en cada lugar.
 const { Op } = require('sequelize');
-const { LaborParameters, PublicHoliday, EmployeeLeave } = require('../models');
+const { LaborParameters, NationalLaborParameters, PublicHoliday, EmployeeLeave } = require('../models');
 
 // Convención colombiana de "año comercial" (360 días, meses de 30 días) usada por ley para
 // liquidar prestaciones sociales, y reutilizada acá para cualquier cálculo proporcional por días
@@ -31,13 +31,30 @@ function normalizeDay(date) {
 // fecha pasada habría tomado silenciosamente los parámetros más nuevos (ej. el SMLV del año
 // siguiente) en cuanto existiera más de una versión — bug real, sin efecto visible todavía porque
 // hasta ahora solo existe una fila por empresa.
+// Desde la Fase 1 del módulo de gestión humana: si la empresa actual tiene su propia fila vigente
+// a esta fecha, esa manda (comportamiento IDÉNTICO al de antes — ninguna empresa que ya tenía sus
+// LaborParameters pierde ni ve cambiar nada). Si no tiene ninguna (toda empresa nueva desde ahora,
+// ver companyProvisioningService.js, que dejó de sembrarlos), se cae a NationalLaborParameters —
+// mantenidos una sola vez desde el superadministrador de plataforma (ver ese modelo). Nunca se
+// mezclan campo a campo entre las dos: es una u otra fila completa, para que "cómo se calculó"
+// siempre pueda señalar una sola fuente.
 async function getEffectiveLaborParameters(atDate) {
   const params = await LaborParameters.findOne({
     where: atDate ? { effectiveDate: { [Op.lte]: atDate } } : {},
     order: [['effectiveDate', 'DESC']],
   });
-  if (!params) throw new Error('No hay parámetros laborales configurados (LaborParameters)');
-  return params;
+  if (params) return params;
+
+  const national = await NationalLaborParameters.findOne({
+    where: atDate ? { effectiveDate: { [Op.lte]: atDate } } : {},
+    order: [['effectiveDate', 'DESC']],
+  });
+  if (!national) {
+    throw new Error(
+      'No hay parámetros laborales configurados (ni LaborParameters de la empresa ni NationalLaborParameters)'
+    );
+  }
+  return national;
 }
 
 // Regla del auxilio de transporte: solo aplica a salarios <= topeAuxTransporteSalarios x SMLV.

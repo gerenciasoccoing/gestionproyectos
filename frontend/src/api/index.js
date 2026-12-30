@@ -79,6 +79,10 @@ export const hseqReportsApi = {
   summary: () => client.get('/hseq/reports/summary').then((r) => r.data),
 };
 
+export const personnelDashboardApi = {
+  get: () => client.get('/personnel-dashboard').then((r) => r.data),
+};
+
 // Registros HSEQ reales (ver hseqRecordController.js: un solo controlador para las tres vistas —
 // menú principal, proyecto y ficha del trabajador). hseqRecordsApi es la ruta anidada en proyecto;
 // generalHseqRecordsApi la global (menú principal, y ficha del trabajador vía ?employeeId=).
@@ -140,6 +144,7 @@ export const consortiumsApi = {
 export const companyApi = {
   get: () => client.get('/company-settings').then((r) => r.data),
   update: (formData) => client.put('/company-settings', formData).then((r) => r.data),
+  completePersonnelSetup: (data) => client.post('/company-settings/personnel-setup', data).then((r) => r.data),
 };
 
 export const projectsApi = {
@@ -321,6 +326,22 @@ export const generalEmployeeDeductionsApi = {
   remove: (employeeId, deductionId) => client.delete(`/employees/${employeeId}/deductions/${deductionId}`).then((r) => r.data),
 };
 
+// Licencias/cursos del trabajador con vencimiento (alturas, CONTE, conducción, etc.) — ver
+// employeeCertificationController.js.
+export const employeeCertificationsApi = {
+  list: (pid, employeeId) => client.get(`/projects/${pid}/employees/${employeeId}/certifications`).then((r) => r.data),
+  create: (pid, employeeId, formData) => client.post(`/projects/${pid}/employees/${employeeId}/certifications`, formData).then((r) => r.data),
+  update: (pid, employeeId, certificationId, formData) => client.put(`/projects/${pid}/employees/${employeeId}/certifications/${certificationId}`, formData).then((r) => r.data),
+  remove: (pid, employeeId, certificationId) => client.delete(`/projects/${pid}/employees/${employeeId}/certifications/${certificationId}`).then((r) => r.data),
+};
+
+export const generalEmployeeCertificationsApi = {
+  list: (employeeId) => client.get(`/employees/${employeeId}/certifications`).then((r) => r.data),
+  create: (employeeId, formData) => client.post(`/employees/${employeeId}/certifications`, formData).then((r) => r.data),
+  update: (employeeId, certificationId, formData) => client.put(`/employees/${employeeId}/certifications/${certificationId}`, formData).then((r) => r.data),
+  remove: (employeeId, certificationId) => client.delete(`/employees/${employeeId}/certifications/${certificationId}`).then((r) => r.data),
+};
+
 // Asignaciones trabajador↔contrato (ver EmployeeAssignment.js/employeeAssignmentController.js): un
 // trabajador puede estar asignado a varios proyectos/contratos a la vez, sin que esto cambie su
 // vinculación principal (administrativo/de proyecto, ver employeesApi.update más arriba).
@@ -499,6 +520,15 @@ export const leaveTypesApi = {
   create: (data) => client.post('/leave-types', data).then((r) => r.data),
   update: (id, data) => client.put(`/leave-types/${id}`, data).then((r) => r.data),
   setStatus: (id, active) => client.post(`/leave-types/${id}/status`, { active }).then((r) => r.data),
+};
+
+// Catálogo de Cargos (Personal > Configuración, Fase 1e) — mismo patrón que leaveTypesApi: sin
+// remove, un cargo ya asignado a trabajadores no se puede eliminar, solo editar/desactivar.
+export const positionsApi = {
+  list: () => client.get('/positions').then((r) => r.data),
+  create: (data) => client.post('/positions', data).then((r) => r.data),
+  update: (id, data) => client.put(`/positions/${id}`, data).then((r) => r.data),
+  setStatus: (id, active) => client.post(`/positions/${id}/status`, { active }).then((r) => r.data),
 };
 
 // Calendario de festivos de Colombia (Administración > Parámetros) — sembrado automáticamente pero

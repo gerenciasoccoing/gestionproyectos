@@ -96,6 +96,9 @@ async function authenticate(req, res, next) {
     );
 
     await runInTransactionContext(payload.companyId, transaction, async () => {
+      // 4to argumento: payload.sub (id del usuario autenticado) — ver tenantContext.js#getCurrentUserId,
+      // usado por auditLogService.js para dejar registrado quién hizo cada cambio sin tener que
+      // pasarlo a mano por cada controlador/servicio.
       const cached = getCachedAuthData(payload.companyId, payload.sub);
       if (cached) {
         req.user = { ...cached, companyId: payload.companyId };
@@ -136,7 +139,7 @@ async function authenticate(req, res, next) {
 
       req.user = { ...authData, companyId: payload.companyId };
       return next();
-    });
+    }, payload.sub);
   } catch (err) {
     await settle(false);
     // El cliente ya se fue (ver el comentario junto a clientAborted arriba): no hay a quién

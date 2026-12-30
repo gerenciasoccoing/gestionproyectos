@@ -39,6 +39,34 @@ const update = asyncHandler(async (req, res) => {
   res.json(settings);
 });
 
+const PAY_FREQUENCIES = ['diario', 'semanal', 'quincenal', 'mensual'];
+const ARL_RISK_CLASSES = ['I', 'II', 'III', 'IV', 'V'];
+
+// Asistente inicial de configuración de Personal (Fase 1g, ver Company.js): completeSetup marca el
+// sello de fecha en el servidor (no el que mande el cliente) — mismo criterio que
+// dataProcessingAuthorizedAt en employeeController.js. Se puede volver a llamar para cambiar los
+// valores por defecto más adelante sin "reabrir" el asistente (solo se vuelve a sellar la fecha si
+// todavía estaba sin completar).
+const completePersonnelSetup = asyncHandler(async (req, res) => {
+  const settings = await getCompany();
+  const { personnelDefaultPayFrequency, personnelDefaultArlRiskClass } = req.body;
+  if (personnelDefaultPayFrequency !== undefined) {
+    if (personnelDefaultPayFrequency && !PAY_FREQUENCIES.includes(personnelDefaultPayFrequency)) {
+      throw new ApiError(400, `personnelDefaultPayFrequency debe ser una de: ${PAY_FREQUENCIES.join(', ')}`);
+    }
+    settings.personnelDefaultPayFrequency = personnelDefaultPayFrequency || null;
+  }
+  if (personnelDefaultArlRiskClass !== undefined) {
+    if (personnelDefaultArlRiskClass && !ARL_RISK_CLASSES.includes(personnelDefaultArlRiskClass)) {
+      throw new ApiError(400, `personnelDefaultArlRiskClass debe ser una de: ${ARL_RISK_CLASSES.join(', ')}`);
+    }
+    settings.personnelDefaultArlRiskClass = personnelDefaultArlRiskClass || null;
+  }
+  if (!settings.personnelSetupCompletedAt) settings.personnelSetupCompletedAt = new Date();
+  await settings.save();
+  res.json(settings);
+});
+
 // Ruta absoluta del logo en disco, para incrustarlo en el PDF de cotización.
 async function getSettingsForPdf() {
   const settings = await getCompany();
@@ -52,4 +80,4 @@ async function getSettingsForPdf() {
   };
 }
 
-module.exports = { get, update, getSettingsForPdf };
+module.exports = { get, update, getSettingsForPdf, completePersonnelSetup };

@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const ApiError = require('../utils/ApiError');
-const { Company, User, Role, Permission, LaborParameters, CashBox, SocialSecurityProvider, WithholdingType, AdminExpenseCategory, PublicHoliday, LeaveType, Warehouse, MaterialCategory } = require('../models');
+const { Company, User, Role, Permission, CashBox, SocialSecurityProvider, WithholdingType, AdminExpenseCategory, PublicHoliday, LeaveType, Warehouse, MaterialCategory } = require('../models');
 const { DEFAULT_SOCIAL_SECURITY_PROVIDERS } = require('../config/socialSecurityProviders');
 const { DEFAULT_WITHHOLDING_TYPES } = require('../config/withholdingTypes');
 const { DEFAULT_ADMIN_EXPENSE_CATEGORIES } = require('../config/adminExpenseCategories');
@@ -44,24 +44,15 @@ async function seedDefaultsForCompany(company, { adminName, adminEmail, adminPas
     const adminRole = await Role.findOne({ where: { name: 'admin', companyId: company.id } });
     await admin.setRoles([adminRole]);
 
-    const existingParams = await LaborParameters.findOne();
-    if (!existingParams) {
-      // Valores de referencia iniciales (Colombia 2026): la empresa los ajusta después según su
-      // propia normativa vigente, esto solo evita arrancar con el módulo de Personal sin ningún
-      // parámetro cargado.
-      await LaborParameters.create({
-        effectiveDate: '2026-01-01',
-        smlv: 1423500,
-        auxTransporte: 200000,
-        cesantiasDivisor: 360,
-        interesesCesantiasPercent: 12,
-        primaDivisor: 360,
-        vacacionesDivisor: 720,
-        topeAuxTransporteSalarios: 2,
-        indemnizacionRules: { baseDays: 30, extraDaysPerYear: 20, thresholdYears: 1 },
-        notes: 'Valores de referencia iniciales; actualizar según normativa vigente.',
-      });
-    }
+    // Ya NO se siembra un LaborParameters propio por defecto para empresas nuevas (hasta esta
+    // Fase 1 del módulo de gestión humana, sí se hacía — ver NationalLaborParameters.js): los
+    // parámetros legales nacionales se mantienen una sola vez desde el superadministrador de
+    // plataforma y toda empresa nueva los hereda automáticamente (getEffectiveLaborParameters cae a
+    // NationalLaborParameters cuando la empresa no tiene fila propia). Una empresa EXISTENTE que ya
+    // tenía su propio LaborParameters lo conserva tal cual (no se toca ni se borra acá ni en
+    // ningún lado) — sigue siendo una anulación válida de empresa, ver ese comentario en
+    // laborCalculations.js#getEffectiveLaborParameters. Una empresa solo vuelve a tener su propia
+    // fila si alguien la crea explícitamente desde Configuración (laborParametersController.js).
 
     await CashBox.findOrCreate({
       where: { name: 'Caja general' },

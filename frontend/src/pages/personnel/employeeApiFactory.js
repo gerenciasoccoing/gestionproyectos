@@ -4,6 +4,7 @@ import {
   employeeLeavesApi, generalEmployeeLeavesApi,
   employeeDeductionsApi, generalEmployeeDeductionsApi,
   employeeAssignmentsApi, generalEmployeeAssignmentsApi,
+  employeeCertificationsApi, generalEmployeeCertificationsApi,
 } from '../../api';
 
 // Une los tres módulos de API de Personal (fichas/nómina/contratos) en un solo objeto, sin que cada
@@ -103,6 +104,17 @@ export function buildEmployeeApi(projectId) {
       update: (employeeId, assignmentId, data) => employeeAssignmentsApi.update(projectId, employeeId, assignmentId, data),
       finalize: (employeeId, assignmentId, data) => employeeAssignmentsApi.finalize(projectId, employeeId, assignmentId, data),
       remove: (employeeId, assignmentId) => employeeAssignmentsApi.remove(projectId, employeeId, assignmentId),
+    },
+    certifications: isGeneral ? {
+      list: (employeeId) => generalEmployeeCertificationsApi.list(employeeId),
+      create: (employeeId, formData) => generalEmployeeCertificationsApi.create(employeeId, formData),
+      update: (employeeId, certificationId, formData) => generalEmployeeCertificationsApi.update(employeeId, certificationId, formData),
+      remove: (employeeId, certificationId) => generalEmployeeCertificationsApi.remove(employeeId, certificationId),
+    } : {
+      list: (employeeId) => employeeCertificationsApi.list(projectId, employeeId),
+      create: (employeeId, formData) => employeeCertificationsApi.create(projectId, employeeId, formData),
+      update: (employeeId, certificationId, formData) => employeeCertificationsApi.update(projectId, employeeId, certificationId, formData),
+      remove: (employeeId, certificationId) => employeeCertificationsApi.remove(projectId, employeeId, certificationId),
     },
   };
 }

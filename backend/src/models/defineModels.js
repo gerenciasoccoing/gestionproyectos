@@ -84,6 +84,10 @@ const modelDefiners = [
   require('./HseqRecord'),
   require('./HseqRecordSigner'),
   require('./HseqLegalRequirement'),
+  require('./NationalLaborParameters'),
+  require('./Position'),
+  require('./EmployeeCertification'),
+  require('./AuditLog'),
 ];
 
 // Company (la tabla de empresas en sí), Permission (catálogo global fijo de permisos, no datos de
@@ -94,6 +98,10 @@ const modelDefiners = [
 const TENANT_SCOPING_EXCLUDED = [
   'Company', 'Permission', 'PlatformAdmin', 'SupportAccessLog',
   'CompanyRegistrationRequest', 'PasswordResetToken',
+  // Parámetros legales nacionales (ver NationalLaborParameters.js): catálogo global mantenido
+  // desde el superadministrador de plataforma, no datos de una empresa — mismo criterio que
+  // Permission.
+  'NationalLaborParameters',
 ];
 
 // Fábrica reutilizable: models/index.js la llama con la conexión restringida (atiende peticiones
@@ -114,6 +122,20 @@ function defineModels(sequelize) {
   Object.entries(models).forEach(([name, model]) => {
     if (!TENANT_SCOPING_EXCLUDED.includes(name)) applyTenantScoping(model);
   });
+
+  // Auditoría de campos sensibles (ver auditLogService.js) — acá y no en Employee.js, porque
+  // necesita el registro AuditLog ya definido (circularidad: Employee.js se define antes que
+  // AuditLog.js en modelDefiners) y porque centraliza en un solo lugar qué modelos/campos quedan
+  // vigilados, en vez de que cada archivo de modelo lo decida por su cuenta.
+  if (models.Employee) {
+    const { registerAuditHooks } = require('../services/auditLogService');
+    registerAuditHooks(models.Employee, [
+      'salaryValue', 'status', 'exitDate', 'contractType',
+      'epsName', 'pensionFundName', 'arlName',
+      'bankName', 'bankAccountNumber', 'documentNumber',
+      'position', 'positionId',
+    ]);
+  }
 
   return models;
 }

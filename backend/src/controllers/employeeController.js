@@ -1,7 +1,7 @@
 const { Op } = require('sequelize');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
-const { sequelize, Employee, SocialSecurityDocument, PaymentReceipt, Severance, EmployeeContractDocument, EmployeeAssignment, Project } = require('../models');
+const { sequelize, Employee, SocialSecurityDocument, PaymentReceipt, Severance, EmployeeContractDocument, EmployeeAssignment, Project, Position, EmployeeCertification } = require('../models');
 const { relativePath } = require('../middleware/upload');
 const { days360, getEffectiveLaborParameters, computeAuxTransporte } = require('../services/laborCalculations');
 const { loadScopedEmployee } = require('../utils/employeeProjectAccess');
@@ -81,7 +81,7 @@ const list = asyncHandler(async (req, res) => {
     ],
     order: [['entryDate', 'DESC']],
   });
-  res.json(employees);
+  res.json(employees.map((e) => maskSensitiveFields(e.toJSON(), req)));
 });
 
 const get = asyncHandler(async (req, res) => {
@@ -91,6 +91,9 @@ const get = asyncHandler(async (req, res) => {
       { model: PaymentReceipt, as: 'paymentReceipts' },
       { model: Severance, as: 'severance' },
       { model: Project, attributes: ['id', 'name'] },
+      // Para la ficha: mostrar los requisitos (exámenes/cursos/EPP/documentos) que el cargo del
+      // catálogo exige, heredados hacia este trabajador (ver Position.js, Fase 1e).
+      { model: Position, as: 'positionCatalog' },
       {
         model: EmployeeAssignment, as: 'assignments',
         include: [{ model: Project, attributes: ['id', 'name', 'contractNumber'] }],
@@ -99,7 +102,23 @@ const get = asyncHandler(async (req, res) => {
     ],
   });
   if (!employee) throw new ApiError(404, 'Empleado no encontrado');
-  res.json(employee);
+  const result = maskSensitiveFields(employee.toJSON(), req);
+  // Checklist de requisitos del cargo vs. lo que ya se tiene (Fase 1e, "heredados en la
+  // asignación"): compara contra las certificaciones cargadas (EmployeeCertification.name, por
+  // coincidencia de texto — no hay catálogo propio de exámenes/cursos, ver Position.js) y contra
+  // los documentos base ya existentes en la ficha (cédula/EPS/ARL).
+  if (employee.positionCatalog) {
+    const certifications = await EmployeeCertification.findAll({ where: { employeeId: employee.id }, attributes: ['name'] });
+    const certNames = certifications.map((c) => c.name.toLowerCase());
+    const hasCert = (required) => certNames.some((n) => n.includes(required.toLowerCase()) || required.toLowerCase().includes(n));
+    result.positionRequirementsChecklist = {
+      exams: (employee.positionCatalog.requiredExams || []).map((name) => ({ name, met: hasCert(name) })),
+      courses: (employee.positionCatalog.requiredCourses || []).map((name) => ({ name, met: hasCert(name) })),
+      epp: (employee.positionCatalog.requiredEpp || []).map((name) => ({ name, met: null })), // la entrega de EPP la lleva HSEQ, no acá — ver Fase 1f/HSEQ
+      documents: (employee.positionCatalog.requiredDocuments || []).map((name) => ({ name, met: hasCert(name) })),
+    };
+  }
+  res.json(result);
 });
 
 // Campos opcionales, capturados para poder generar las minutas de contrato (ver
@@ -109,9 +128,30 @@ const OPTIONAL_FIELDS = [
   'documentNumber', 'address', 'city', 'phone', 'email', 'contractObject', 'contractEndDate', 'nationality',
   'epsName', 'pensionFundName', 'arlName', 'subcontractorLegalName', 'subcontractorNit', 'subcontractorLegalRep',
   'emergencyContactPhone', 'emergencyContactRelationship',
+  // --- Expediente 360° (Fase 1) ---
+  'emergencyContactName', 'positionId', 'birthDate', 'gender', 'maritalStatus', 'educationLevel',
+  'beneficiaries', 'bankName', 'bankAccountNumber', 'clothingSize', 'shoeSize', 'education', 'experience',
 ];
 // ENUMs de Postgres: un '' del formulario no es un valor válido, hay que normalizarlo a null.
-const ENUM_FIELDS = ['documentType', 'contractType'];
+const ENUM_FIELDS = ['documentType', 'contractType', 'bankAccountType'];
+
+// Campos sensibles (salario, salud, cuenta bancaria — ver Fase 0, "acceso restringido") ocultos a
+// quien no tenga el permiso 'personal_sensible:view' (ver config/permissions.js). Por defecto solo
+// Administrador y Gerente de Proyecto lo tienen; cualquier otro rol se habilita desde
+// Administración > Roles, sin tocar código. No se bloquea el endpoint entero (igual criterio que
+// hasAnyRole en authorize.js): el resto de la ficha se sigue viendo con normalidad.
+const SENSITIVE_FIELDS = [
+  'salaryValue', 'epsName', 'pensionFundName', 'arlName',
+  'bankName', 'bankAccountType', 'bankAccountNumber', 'documentNumber',
+];
+
+function maskSensitiveFields(employeeJson, req) {
+  if (req.user?.isAdmin || req.user?.permissions?.has('personal_sensible:view')) return employeeJson;
+  const masked = { ...employeeJson };
+  SENSITIVE_FIELDS.forEach((f) => { masked[f] = null; });
+  masked.sensitiveFieldsHidden = true;
+  return masked;
+}
 
 function applyOptionalFields(employee, body) {
   OPTIONAL_FIELDS.forEach((f) => { if (body[f] !== undefined) employee[f] = body[f] === '' ? null : body[f]; });
@@ -213,6 +253,19 @@ const update = asyncHandler(async (req, res) => {
     await assertDocumentNumberAvailable(req.body.documentNumber, employee.id);
   }
   applyOptionalFields(employee, req.body);
+  // dataProcessingAuthorizedAt lo pone el servidor, nunca el valor que mande el cliente (Ley 1581
+  // de 2012: la fecha de autorización debe ser la real del momento en que se marcó, no un dato
+  // editable desde el formulario). Solo se sella al pasar de no-autorizado a autorizado; si ya
+  // estaba autorizado y se vuelve a guardar, no se pisa la fecha original.
+  if (req.body.dataProcessingAuthorized !== undefined) {
+    const nowAuthorized = req.body.dataProcessingAuthorized === true || req.body.dataProcessingAuthorized === 'true';
+    if (nowAuthorized && !employee.dataProcessingAuthorized) {
+      employee.dataProcessingAuthorizedAt = new Date();
+    } else if (!nowAuthorized) {
+      employee.dataProcessingAuthorizedAt = null;
+    }
+    employee.dataProcessingAuthorized = nowAuthorized;
+  }
   if (req.file) employee.contractFilePath = relativePath(req.file);
   try {
     await sequelize.transaction(async (transaction) => {

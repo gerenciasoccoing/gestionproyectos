@@ -27,6 +27,11 @@ import PurchaseOrdersPage from './pages/execution/PurchaseOrdersPage';
 
 import PersonnelListPage from './pages/personnel/PersonnelListPage';
 import EmployeeDetailPage from './pages/personnel/EmployeeDetailPage';
+import PersonnelLayout from './pages/personnel/PersonnelLayout';
+import PersonnelComingSoonPage from './pages/personnel/PersonnelComingSoonPage';
+import PersonnelHomePage from './pages/personnel/PersonnelHomePage';
+import PersonnelSettingsPage from './pages/personnel/PersonnelSettingsPage';
+import PositionsPage from './pages/personnel/PositionsPage';
 
 import HseqLayout from './pages/hseq/HseqLayout';
 import HseqTemplatesPage from './pages/hseq/HseqTemplatesPage';
@@ -119,8 +124,18 @@ export default function App() {
         <Route path="expenses/admin-report" element={<ProtectedRoute module="gastos_admin" action="view"><AdminExpenseReportPage /></ProtectedRoute>} />
         <Route path="cash-boxes" element={<ProtectedRoute module="cajas" action="view"><CashBoxesPage /></ProtectedRoute>} />
 
-        <Route path="personnel" element={<ProtectedRoute module="personal" action="view"><PersonnelListPage /></ProtectedRoute>} />
+        <Route path="personnel" element={<ProtectedRoute module="personal" action="view"><PersonnelLayout /></ProtectedRoute>}>
+          <Route index element={<Navigate to="home" replace />} />
+          <Route path="home" element={<PersonnelHomePage />} />
+          <Route path="workers" element={<PersonnelListPage />} />
+          <Route path="attendance" element={<PersonnelComingSoonPage phaseKey="attendance" />} />
+          <Route path="payroll" element={<PersonnelComingSoonPage phaseKey="payroll" />} />
+          <Route path="compliance" element={<PersonnelComingSoonPage phaseKey="compliance" />} />
+          <Route path="reports" element={<PersonnelComingSoonPage phaseKey="reports" />} />
+          <Route path="settings" element={<PersonnelSettingsPage />} />
+        </Route>
         <Route path="personnel/:employeeId" element={<ProtectedRoute module="personal" action="view"><EmployeeDetailPage /></ProtectedRoute>} />
+        <Route path="personnel/positions" element={<ProtectedRoute module="personal" action="view"><PositionsPage /></ProtectedRoute>} />
 
         <Route path="hseq" element={<ProtectedRoute module="hseq" action="view"><HseqLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="records" replace />} />

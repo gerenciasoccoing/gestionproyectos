@@ -73,6 +73,37 @@ module.exports = (sequelize) => {
     // (al generar ese formato).
     emergencyContactPhone: { type: DataTypes.STRING, allowNull: true },
     emergencyContactRelationship: { type: DataTypes.STRING, allowNull: true },
+
+    // --- Expediente 360° (Fase 1 del módulo de gestión humana) --- todo nullable/aditivo, mismo
+    // criterio que el resto de la ficha: un trabajador ya existente queda con estos campos vacíos y
+    // su ficha sigue funcionando igual hasta que alguien los diligencie.
+    emergencyContactName: { type: DataTypes.STRING, allowNull: true },
+    // Catálogo nuevo (ver Position.js); position (STRING) arriba se conserva TAL CUAL como texto
+    // libre histórico — ningún dato existente se pierde ni se reinterpreta. positionId es la
+    // vinculación nueva, opcional: un trabajador puede tener su cargo seleccionado del catálogo, su
+    // texto libre, o ambos (el texto libre manda en los documentos ya generados, el catálogo solo
+    // alimenta la herencia de requisitos hacia adelante).
+    positionId: { type: DataTypes.UUID, allowNull: true },
+    birthDate: { type: DataTypes.DATEONLY, allowNull: true },
+    gender: { type: DataTypes.STRING, allowNull: true },
+    maritalStatus: { type: DataTypes.STRING, allowNull: true },
+    educationLevel: { type: DataTypes.STRING, allowNull: true },
+    // Lista libre de beneficiarios: [{ name, relationship, documentNumber }] — no amerita tabla
+    // aparte (no se consulta ni se filtra por beneficiario, solo se muestra/imprime).
+    beneficiaries: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    bankName: { type: DataTypes.STRING, allowNull: true },
+    bankAccountType: { type: DataTypes.ENUM('ahorros', 'corriente'), allowNull: true },
+    bankAccountNumber: { type: DataTypes.STRING, allowNull: true },
+    clothingSize: { type: DataTypes.STRING, allowNull: true },
+    shoeSize: { type: DataTypes.STRING, allowNull: true },
+    education: { type: DataTypes.TEXT, allowNull: true }, // formación (texto libre: títulos/instituciones)
+    experience: { type: DataTypes.TEXT, allowNull: true }, // experiencia (texto libre)
+    photoFilePath: { type: DataTypes.STRING, allowNull: true },
+    // Autorización de tratamiento de datos personales (Ley 1581 de 2012) — separada de la firma de
+    // contrato: un trabajador puede autorizar el tratamiento de datos sin que eso dependa de tener
+    // ya un contrato generado/firmado.
+    dataProcessingAuthorized: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    dataProcessingAuthorizedAt: { type: DataTypes.DATE, allowNull: true },
   });
   // "único por número de cédula dentro de cada empresa; bloquea duplicados" (ver la
   // especificación) — el índice parcial real (WHERE "documentNumber" IS NOT NULL) se crea a mano
@@ -90,6 +121,8 @@ module.exports = (sequelize) => {
     // generadores de contrato/nómina que ya leían este campo siguen funcionando igual sin cambios;
     // nunca se vuelve a usar como la única fuente de verdad de "a qué proyectos está asignado".
     Employee.belongsTo(models.Project, { foreignKey: 'projectId' });
+    Employee.belongsTo(models.Position, { foreignKey: 'positionId', as: 'positionCatalog' });
+    Employee.hasMany(models.EmployeeCertification, { foreignKey: 'employeeId', as: 'certifications' });
     Employee.hasMany(models.SocialSecurityDocument, { foreignKey: 'employeeId', as: 'socialSecurityDocuments' });
     Employee.hasMany(models.PaymentReceipt, { foreignKey: 'employeeId', as: 'paymentReceipts' });
     Employee.hasOne(models.Severance, { foreignKey: 'employeeId', as: 'severance' });

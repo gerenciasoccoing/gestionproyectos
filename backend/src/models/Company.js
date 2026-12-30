@@ -44,6 +44,14 @@ module.exports = (sequelize) => {
     // Nullable con defaultValue en vez de NOT NULL: así una empresa ya existente que nunca lo tocó
     // simplemente no tiene fila que backfillear (hseqCodingService.js ya cae a 'SST' si es null).
     hseqCodePrefix: { type: DataTypes.STRING(10), allowNull: true, defaultValue: 'SST' },
+    // Asistente inicial de configuración de Personal (Fase 1g): valores por defecto que después usa
+    // el motor de nómina (Fase 3) al crear una asignación/período nuevo — una asignación concreta
+    // puede cambiar su propia frecuencia (ver la especificación), esto es solo el valor de partida.
+    // personnelSetupCompletedAt null = todavía no se ha completado el asistente (se muestra en
+    // Personal > Inicio); no bloquea el uso del módulo mientras tanto, solo es un recordatorio.
+    personnelDefaultPayFrequency: { type: DataTypes.ENUM('diario', 'semanal', 'quincenal', 'mensual'), allowNull: true },
+    personnelDefaultArlRiskClass: { type: DataTypes.ENUM('I', 'II', 'III', 'IV', 'V'), allowNull: true },
+    personnelSetupCompletedAt: { type: DataTypes.DATE, allowNull: true },
   });
 
   return Company;

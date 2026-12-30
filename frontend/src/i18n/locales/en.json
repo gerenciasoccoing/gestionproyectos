@@ -730,6 +730,93 @@
     }
   },
   "personnel": {
+    "tabs": {
+      "home": "Home", "workers": "Workers", "attendance": "Time & absences",
+      "payroll": "Payroll", "compliance": "Compliance", "reports": "Reports", "settings": "Settings"
+    },
+    "home": {
+      "totalActive": "Active personnel",
+      "administrativeCount": "{{count}} administrative",
+      "estimatedCost": "Estimated monthly labor cost",
+      "estimatedCostNote": "Sum of base salaries for payroll-eligible contracts. Does not include payroll taxes or accrued benefits yet (ships in Phase 3).",
+      "contractAlerts": "Contract alerts",
+      "contractAlertsNote": "Expirations, obra/labor after project completion, apprenticeship cap, and fourth renewal.",
+      "compliance": "Compliance status",
+      "byType": "Active by contract type",
+      "byProject": "Active by project",
+      "alertsTitle": "Contract alerts",
+      "noAlerts": "No active contract alerts.",
+      "missingDocsTitle": "Missing documents",
+      "noMissingDocs": "No active worker has missing documents.",
+      "severity": { "alta": "High", "media": "Medium", "baja": "Low" },
+      "missingDoc": { "cedula": "ID", "eps": "Health insurer", "pension": "Pension fund", "arl": "Occupational risk insurer" }
+    },
+    "setupWizard": {
+      "title": "Initial Personnel setup",
+      "skip": "Set up later",
+      "back": "Back",
+      "finish": "Finish",
+      "step1Title": "Pay frequency",
+      "step2Title": "ARL risk class",
+      "step3Title": "Positions",
+      "step1Help": "Default pay frequency for new workers (each assignment can change it individually later).",
+      "payFrequency": "Default pay frequency",
+      "payFrequencyOptions": { "diario": "Daily", "semanal": "Weekly", "quincenal": "Biweekly", "mensual": "Monthly" },
+      "step2Help": "Default ARL risk class for new positions (I is the lowest risk, V the highest — Colombian Decree 1607 of 2002). Can be adjusted per position in the catalog.",
+      "step3Help": "To finish, create your company's main positions in the Position catalog (you can do this now or later).",
+      "goToPositions": "Go to Position catalog →"
+    },
+    "positions": {
+      "title": "Position catalog",
+      "help": "Each position defines its requirements (exams, courses, PPE, documents), ARL risk class, and salary range, inherited whenever it is assigned to a worker in their file.",
+      "newPosition": "+ New position",
+      "name": "Name",
+      "parent": "Reports to (org chart)",
+      "noParent": "None (top level)",
+      "arlRiskClass": "ARL risk class",
+      "salaryRangeMin": "Salary range minimum",
+      "salaryRangeMax": "Salary range maximum",
+      "salaryRange": "Salary range",
+      "functions": "Functions",
+      "profile": "Required profile",
+      "requiredExams": "Required exams",
+      "requiredCourses": "Required courses",
+      "requiredEpp": "Required PPE",
+      "requiredDocuments": "Required documents",
+      "oneLinePerItem": "One item per line",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "empty": "No positions registered yet.",
+      "viewOrgChart": "View org chart",
+      "viewList": "View list",
+      "catalogPosition": "Position (catalog)",
+      "noCatalogPosition": "No catalog position",
+      "inheritedRequirements": "Position requirements",
+      "met": "Met",
+      "pending": "Pending",
+      "seeHseq": "See in HSEQ"
+    },
+    "comingSoon": {
+      "home": { "title": "Personnel dashboard", "body": "The dashboard (headcount by type/project, monthly labor cost, contracts expiring soon, missing documents, compliance status) ships in the next step of this same Phase 1." },
+      "attendance": { "title": "Time & absences", "body": "Attendance and overtime tracking is built in Phase 2, already approved. Vacations/leaves/sick days already exist today inside each worker's file (Workers tab)." },
+      "payroll": { "title": "Payroll", "body": "The consolidated payroll view (pay periods, frequencies, payroll taxes, accrued benefits) is built in Phase 3, already approved. Meanwhile, each worker's payroll is still calculated the same way as before, from their file (Workers tab)." },
+      "compliance": { "title": "Compliance", "body": "The labor compliance matrix (workplace harmony committee, occupational health committee, harassment channel) is built in Phase 4, already approved. The SG-SST matrix already exists today under HSEQ." },
+      "reports": { "title": "Reports", "body": "Cost-by-project, absenteeism, turnover and expiration reports are built in Phase 5, already approved." },
+      "positions": { "title": "Position catalog", "body": "The position catalog with org chart and inherited requirements (exams, courses, PPE, ARL risk class) ships in the next step of this same Phase 1." }
+    },
+    "settings": {
+      "title": "Personnel settings",
+      "items": {
+        "positions": "Position catalog",
+        "laborParameters": "Labor parameters",
+        "leaveTypes": "Leave types",
+        "publicHolidays": "Public holidays"
+      },
+      "onboardingNote": "The initial setup wizard (default pay frequency, risk class, policies) ships in the next step of this same Phase 1."
+    },
     "list": {
       "titleHistory": "Former personnel (history)",
       "titleActive": "Active personnel",
@@ -771,6 +858,57 @@
     },
     "detail": {
       "back": "← Back to personnel",
+      "completeness": "File",
+      "completenessHint": "% of key file fields already filled in (document, emergency contact, health insurer, occupational risk insurer, ID, bank account, birth date).",
+      "tabs": {
+        "personal": "Personal data",
+        "contract": "Contract",
+        "socialSecurity": "Social security",
+        "payroll": "Payroll",
+        "severance": "Settlement",
+        "hseq": "HSEQ"
+      },
+      "personalFile": {
+        "title": "360° employee file",
+        "emergencyContact": "Emergency contact",
+        "emergencyContactRelationship": "Relationship",
+        "birthDate": "Date of birth",
+        "gender": "Gender",
+        "genderOptions": { "masculino": "Male", "femenino": "Female", "otro": "Other" },
+        "maritalStatus": "Marital status",
+        "maritalStatusOptions": {
+          "soltero": "Single", "casado": "Married", "union_libre": "Domestic partnership", "separado": "Separated", "viudo": "Widowed"
+        },
+        "educationLevel": "Education level",
+        "educationLevelOptions": {
+          "primaria": "Primary", "bachillerato": "High school", "tecnico": "Technical", "tecnologo": "Technologist", "pregrado": "Undergraduate", "posgrado": "Graduate"
+        },
+        "bankName": "Bank",
+        "bankAccount": "Bank account",
+        "bankAccountType": "Account type",
+        "bankAccountTypeOptions": { "ahorros": "Savings", "corriente": "Checking" },
+        "bankAccountNumber": "Account number",
+        "sizes": "Sizes (clothing / shoe)",
+        "clothingSize": "Clothing size",
+        "shoeSize": "Shoe size",
+        "education": "Education",
+        "experience": "Experience",
+        "beneficiaries": "Beneficiaries / dependents",
+        "dataAuthorized": "Authorized data processing (Law 1581)",
+        "dataNotAuthorized": "Data processing not authorized",
+        "dataAuthorizedAt": "Authorized on",
+        "dataAuthorizationCheckbox": "The worker authorizes the processing of their personal data under Colombian Law 1581 of 2012."
+      },
+      "certifications": {
+        "title": "Licenses and courses",
+        "name": "Name",
+        "nameRequired": "Name is required",
+        "issueDate": "Issue date",
+        "expiryDate": "Expiry date",
+        "file": "File",
+        "expired": "Expired",
+        "expiresIn": "Expires in {{count}} day(s)"
+      },
       "basicData": "Basic data",
       "delete": "Delete worker",
       "deleteConfirm": "Delete {{name}}? This cannot be undone and will also remove their affiliation documents, payment receipts, and generated contracts/amendments.",

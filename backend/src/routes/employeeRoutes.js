@@ -13,6 +13,7 @@ const aiDocumentController = require('../controllers/aiDocumentController');
 const payrollController = require('../controllers/payrollController');
 const employeeLeaveController = require('../controllers/employeeLeaveController');
 const employeeDeductionController = require('../controllers/employeeDeductionController');
+const employeeCertificationController = require('../controllers/employeeCertificationController');
 
 const uploadContract = makeUploader('employee-contracts', 'document');
 const uploadSocialSecurity = makeUploader('social-security', 'document');
@@ -22,6 +23,7 @@ const uploadCedula = makeUploader('employee-id-documents', 'any');
 // 'paymentSupport' = PDF/JPG/PNG, exactamente lo pedido para el soporte de una novedad.
 const uploadLeaveSupport = makeUploader('employee-leaves', 'paymentSupport');
 const uploadDeductionSupport = makeUploader('employee-deductions', 'paymentSupport');
+const uploadCertification = makeUploader('employee-certifications', 'document');
 const uploadExternalContract = makeUploader('employee-contracts-external', 'any');
 
 // En memoria (no se persiste): solo se usa para leer el contrato con IA y descartarlo — mismo
@@ -82,5 +84,10 @@ router.get('/:id/deductions', requirePermission('personal', 'view'), employeeDed
 router.post('/:id/deductions', requirePermission('personal', 'edit'), uploadDeductionSupport.single('file'), preventDuplicateSubmit, employeeDeductionController.create);
 router.post('/:id/deductions/:deductionId/status', requirePermission('personal', 'edit'), employeeDeductionController.setStatus);
 router.delete('/:id/deductions/:deductionId', requirePermission('personal', 'delete'), employeeDeductionController.remove);
+
+router.get('/:id/certifications', requirePermission('personal', 'view'), employeeCertificationController.list);
+router.post('/:id/certifications', requirePermission('personal', 'edit'), uploadCertification.single('file'), preventDuplicateSubmit, employeeCertificationController.create);
+router.put('/:id/certifications/:certificationId', requirePermission('personal', 'edit'), uploadCertification.single('file'), employeeCertificationController.update);
+router.delete('/:id/certifications/:certificationId', requirePermission('personal', 'delete'), employeeCertificationController.remove);
 
 module.exports = router;

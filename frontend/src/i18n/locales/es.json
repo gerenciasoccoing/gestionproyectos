@@ -730,6 +730,93 @@
     }
   },
   "personnel": {
+    "tabs": {
+      "home": "Inicio", "workers": "Trabajadores", "attendance": "Tiempo y ausencias",
+      "payroll": "Nómina", "compliance": "Cumplimiento", "reports": "Reportes", "settings": "Configuración"
+    },
+    "home": {
+      "totalActive": "Personal activo",
+      "administrativeCount": "{{count}} administrativo(s)",
+      "estimatedCost": "Costo laboral estimado del mes",
+      "estimatedCostNote": "Suma de salarios básicos de contratos elegibles a nómina. No incluye parafiscales ni provisiones todavía (llega en la Fase 3).",
+      "contractAlerts": "Alertas contractuales",
+      "contractAlertsNote": "Vencimientos, obra/labor tras terminación, tope de aprendizaje y cuarta prórroga.",
+      "compliance": "Semáforo de cumplimiento",
+      "byType": "Activos por tipo de contrato",
+      "byProject": "Activos por proyecto",
+      "alertsTitle": "Alertas contractuales",
+      "noAlerts": "Sin alertas contractuales activas.",
+      "missingDocsTitle": "Documentos faltantes",
+      "noMissingDocs": "Ningún trabajador activo tiene documentos faltantes.",
+      "severity": { "alta": "Alta", "media": "Media", "baja": "Baja" },
+      "missingDoc": { "cedula": "Cédula", "eps": "EPS", "pension": "Pensión", "arl": "ARL" }
+    },
+    "setupWizard": {
+      "title": "Configuración inicial de Personal",
+      "skip": "Configurar después",
+      "back": "Atrás",
+      "finish": "Finalizar",
+      "step1Title": "Frecuencia de pago",
+      "step2Title": "Clase de riesgo ARL",
+      "step3Title": "Cargos",
+      "step1Help": "Frecuencia de pago por defecto para nuevos trabajadores (cada asignación puede cambiarla individualmente más adelante).",
+      "payFrequency": "Frecuencia de pago por defecto",
+      "payFrequencyOptions": { "diario": "Diario (jornales)", "semanal": "Semanal", "quincenal": "Quincenal", "mensual": "Mensual" },
+      "step2Help": "Clase de riesgo ARL por defecto para cargos nuevos (I es el riesgo mínimo, V el máximo — Decreto 1607 de 2002). Se puede ajustar por cargo en el catálogo.",
+      "step3Help": "Para terminar, crea los cargos principales de tu empresa en el Catálogo de Cargos (puedes hacerlo ahora o más tarde).",
+      "goToPositions": "Ir al Catálogo de Cargos →"
+    },
+    "positions": {
+      "title": "Catálogo de Cargos",
+      "help": "Cada cargo define sus requisitos (exámenes, cursos, EPP, documentos), clase de riesgo ARL y rango salarial, que se heredan al asignárselo a un trabajador en su ficha.",
+      "newPosition": "+ Nuevo cargo",
+      "name": "Nombre",
+      "parent": "Cargo superior (organigrama)",
+      "noParent": "Ninguno (nivel superior)",
+      "arlRiskClass": "Clase de riesgo ARL",
+      "salaryRangeMin": "Salario mínimo del rango",
+      "salaryRangeMax": "Salario máximo del rango",
+      "salaryRange": "Rango salarial",
+      "functions": "Funciones",
+      "profile": "Perfil requerido",
+      "requiredExams": "Exámenes requeridos",
+      "requiredCourses": "Cursos requeridos",
+      "requiredEpp": "EPP requeridos",
+      "requiredDocuments": "Documentos requeridos",
+      "oneLinePerItem": "Un ítem por línea",
+      "status": "Estado",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "deactivate": "Desactivar",
+      "activate": "Activar",
+      "empty": "Sin cargos registrados todavía.",
+      "viewOrgChart": "Ver organigrama",
+      "viewList": "Ver lista",
+      "catalogPosition": "Cargo (catálogo)",
+      "noCatalogPosition": "Sin cargo del catálogo",
+      "inheritedRequirements": "Requisitos del cargo",
+      "met": "Cumplido",
+      "pending": "Pendiente",
+      "seeHseq": "Ver en HSEQ"
+    },
+    "comingSoon": {
+      "home": { "title": "Tablero de Personal", "body": "El tablero (activos por tipo/proyecto, costo laboral del mes, contratos por vencer, documentos faltantes y semáforo de cumplimiento) se entrega en el siguiente paso de esta misma Fase 1." },
+      "attendance": { "title": "Tiempo y ausencias", "body": "El registro de asistencia y horas extra se construye en la Fase 2, ya aprobada. Las vacaciones/incapacidades/licencias ya existen hoy dentro de la ficha de cada trabajador (pestaña Trabajadores)." },
+      "payroll": { "title": "Nómina", "body": "La vista consolidada de nómina (períodos, frecuencias, parafiscales, provisiones) se construye en la Fase 3, ya aprobada. Mientras tanto, la nómina de cada trabajador se calcula igual que antes, desde su ficha (pestaña Trabajadores)." },
+      "compliance": { "title": "Cumplimiento", "body": "La matriz de cumplimiento laboral (comité de convivencia, COPASST, canal de acoso) se construye en la Fase 4, ya aprobada. La matriz de SG-SST ya existe hoy en HSEQ." },
+      "reports": { "title": "Reportes", "body": "Los reportes de costo por proyecto, ausentismo, rotación y vencimientos se construyen en la Fase 5, ya aprobada." },
+      "positions": { "title": "Catálogo de Cargos", "body": "El catálogo de cargos con organigrama y herencia de requisitos (exámenes, cursos, EPP, clase de riesgo ARL) se entrega en el siguiente paso de esta misma Fase 1." }
+    },
+    "settings": {
+      "title": "Configuración de Personal",
+      "items": {
+        "positions": "Catálogo de Cargos",
+        "laborParameters": "Parámetros Laborales",
+        "leaveTypes": "Tipos de Licencia",
+        "publicHolidays": "Festivos"
+      },
+      "onboardingNote": "El asistente inicial de configuración (frecuencia de pago, clase de riesgo, políticas) llega en el siguiente paso de esta misma Fase 1."
+    },
     "list": {
       "titleHistory": "Personal retirado (histórico)",
       "titleActive": "Personal activo",
@@ -771,6 +858,57 @@
     },
     "detail": {
       "back": "← Volver a personal",
+      "completeness": "Expediente",
+      "completenessHint": "% de campos clave del expediente ya diligenciados (documento, contacto de emergencia, EPS, ARL, cédula, cuenta bancaria, fecha de nacimiento).",
+      "tabs": {
+        "personal": "Datos personales",
+        "contract": "Contrato",
+        "socialSecurity": "Seguridad social",
+        "payroll": "Nómina",
+        "severance": "Liquidación",
+        "hseq": "HSEQ"
+      },
+      "personalFile": {
+        "title": "Expediente 360°",
+        "emergencyContact": "Contacto de emergencia",
+        "emergencyContactRelationship": "Parentesco",
+        "birthDate": "Fecha de nacimiento",
+        "gender": "Género",
+        "genderOptions": { "masculino": "Masculino", "femenino": "Femenino", "otro": "Otro" },
+        "maritalStatus": "Estado civil",
+        "maritalStatusOptions": {
+          "soltero": "Soltero(a)", "casado": "Casado(a)", "union_libre": "Unión libre", "separado": "Separado(a)", "viudo": "Viudo(a)"
+        },
+        "educationLevel": "Nivel educativo",
+        "educationLevelOptions": {
+          "primaria": "Primaria", "bachillerato": "Bachillerato", "tecnico": "Técnico", "tecnologo": "Tecnólogo", "pregrado": "Pregrado", "posgrado": "Posgrado"
+        },
+        "bankName": "Banco",
+        "bankAccount": "Cuenta bancaria",
+        "bankAccountType": "Tipo de cuenta",
+        "bankAccountTypeOptions": { "ahorros": "Ahorros", "corriente": "Corriente" },
+        "bankAccountNumber": "Número de cuenta",
+        "sizes": "Tallas (ropa / calzado)",
+        "clothingSize": "Talla de ropa",
+        "shoeSize": "Talla de calzado",
+        "education": "Formación académica",
+        "experience": "Experiencia",
+        "beneficiaries": "Beneficiarios / núcleo familiar",
+        "dataAuthorized": "Autorizó tratamiento de datos (Ley 1581)",
+        "dataNotAuthorized": "Sin autorización de tratamiento de datos",
+        "dataAuthorizedAt": "Autorizado el",
+        "dataAuthorizationCheckbox": "El trabajador autoriza el tratamiento de sus datos personales conforme a la Ley 1581 de 2012."
+      },
+      "certifications": {
+        "title": "Licencias y cursos",
+        "name": "Nombre",
+        "nameRequired": "El nombre es obligatorio",
+        "issueDate": "Fecha de expedición",
+        "expiryDate": "Fecha de vencimiento",
+        "file": "Archivo",
+        "expired": "Vencido",
+        "expiresIn": "Vence en {{count}} día(s)"
+      },
       "basicData": "Datos básicos",
       "delete": "Eliminar trabajador",
       "deleteConfirm": "¿Eliminar a {{name}}? Esta acción no se puede deshacer y borrará también sus documentos de afiliación, comprobantes de pago y contratos/otrosíes generados.",

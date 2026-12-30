@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useOutletContext, useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { employeeContractsApi, cashBoxesApi, laborParamsApi, leaveTypesApi, projectsApi } from '../../api';
+import { employeeContractsApi, cashBoxesApi, laborParamsApi, leaveTypesApi, projectsApi, positionsApi } from '../../api';
 import { buildEmployeeApi } from './employeeApiFactory';
 import { Card, Button, Input, Select, SearchSelect, Table, Badge, ErrorText, extractError, money, formatDate } from '../../components/ui';
 import { fileUrl } from '../../api/client';
@@ -26,6 +26,7 @@ export default function EmployeeDetailPage() {
   const navigate = useNavigate();
   const [employee, setEmployee] = useState(null);
   const [deleteError, setDeleteError] = useState('');
+  const [tab, setTab] = useState('personal');
 
   const load = () => api.employees.get(employeeId).then(setEmployee);
   useEffect(() => { load(); }, [projectId, employeeId]);
@@ -43,62 +44,119 @@ export default function EmployeeDetailPage() {
 
   if (!employee) return <div className="text-gray-500">{t('common.loading')}</div>;
 
+  const completeness = computeCompleteness(employee);
+  const TABS = [
+    { key: 'personal', label: t('personnel.detail.tabs.personal') },
+    { key: 'contract', label: t('personnel.detail.tabs.contract') },
+    { key: 'socialSecurity', label: t('personnel.detail.tabs.socialSecurity') },
+    { key: 'payroll', label: t('personnel.detail.tabs.payroll') },
+    { key: 'severance', label: t('personnel.detail.tabs.severance') },
+    { key: 'hseq', label: t('personnel.detail.tabs.hseq') },
+  ];
+
   return (
     <div>
       <Link to={isGeneral ? '/personnel' : '../personnel'} className="text-sm text-blue-600 hover:underline">{t('personnel.detail.back')}</Link>
-      <div className="flex items-center gap-3 mt-2 mb-4">
-        <h2 className="text-lg font-bold">{employee.name}</h2>
-        <Badge color={employee.status === 'activo' ? 'green' : 'gray'}>{t(`personnel.list.status.${employee.status}`, employee.status)}</Badge>
-        {isGeneral && (
-          <Badge color={employee.projectId ? 'gray' : 'blue'}>
-            {employee.projectId ? `${t('personnel.list.vinculacion.proyecto')}${employee.Project ? ` — ${employee.Project.name}` : ''}` : t('personnel.list.vinculacion.administrativo')}
-          </Badge>
-        )}
-        <Can module="personal" action="delete">
-          <Button variant="danger" className="ml-auto" onClick={remove}>{t('personnel.detail.delete')}</Button>
-        </Can>
+      <div className="sticky top-0 z-10 bg-gray-50 pt-2 pb-3 -mx-3 px-3 sm:mx-0 sm:px-0">
+        <div className="flex flex-wrap items-center gap-3 mb-3">
+          <h2 className="text-lg font-bold">{employee.name}</h2>
+          <Badge color={employee.status === 'activo' ? 'green' : 'gray'}>{t(`personnel.list.status.${employee.status}`, employee.status)}</Badge>
+          {isGeneral && (
+            <Badge color={employee.projectId ? 'gray' : 'blue'}>
+              {employee.projectId ? `${t('personnel.list.vinculacion.proyecto')}${employee.Project ? ` — ${employee.Project.name}` : ''}` : t('personnel.list.vinculacion.administrativo')}
+            </Badge>
+          )}
+          <span className="text-xs text-gray-500 flex items-center gap-1.5" title={t('personnel.detail.completenessHint')}>
+            {t('personnel.detail.completeness')}
+            <span className="w-20 h-1.5 bg-gray-200 rounded overflow-hidden">
+              <span className={`block h-full ${completeness >= 80 ? 'bg-green-500' : completeness >= 50 ? 'bg-yellow-500' : 'bg-red-500'}`} style={{ width: `${completeness}%` }} />
+            </span>
+            {completeness}%
+          </span>
+          <Can module="personal" action="delete">
+            <Button variant="danger" className="ml-auto" onClick={remove}>{t('personnel.detail.delete')}</Button>
+          </Can>
+        </div>
+        <ErrorText>{deleteError}</ErrorText>
+        <nav className="flex gap-1 overflow-x-auto whitespace-nowrap">
+          {TABS.map((tb) => (
+            <button
+              key={tb.key}
+              type="button"
+              onClick={() => setTab(tb.key)}
+              className={`shrink-0 px-3 py-1.5 text-sm rounded ${tab === tb.key ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}
+            >
+              {tb.label}
+            </button>
+          ))}
+        </nav>
       </div>
-      <ErrorText>{deleteError}</ErrorText>
 
-      <BasicDataSection api={api} employee={employee} onChange={load} />
-      <AssignmentsSection api={api} employee={employee} isGeneral={isGeneral} />
-      <ContractsSection api={api} project={project} employee={employee} onChange={load} />
-      <SocialSecuritySection api={api} employee={employee} onChange={load} />
-      {IS_NOMINA_ELIGIBLE(employee.contractType) ? (
-        <LeavesSection api={api} employee={employee} />
-      ) : (
-        <Card title={t('personnel.detail.leaves.title')}>
-          <p className="text-sm text-gray-500">{t('personnel.detail.payments.notEligible')}</p>
-        </Card>
+      {tab === 'personal' && (
+        <>
+          <BasicDataSection api={api} employee={employee} onChange={load} />
+          {employee.positionRequirementsChecklist && <PositionRequirementsCard checklist={employee.positionRequirementsChecklist} />}
+          <PersonalFileSection api={api} employee={employee} onChange={load} />
+          <CertificationsSection api={api} employee={employee} />
+        </>
       )}
-      {IS_NOMINA_ELIGIBLE(employee.contractType) ? (
-        <DeductionsSection api={api} employee={employee} />
-      ) : (
-        <Card title={t('personnel.detail.deductions.title')}>
-          <p className="text-sm text-gray-500">{t('personnel.detail.payments.notEligible')}</p>
-        </Card>
+
+      {tab === 'contract' && (
+        <>
+          <AssignmentsSection api={api} employee={employee} isGeneral={isGeneral} />
+          <ContractsSection api={api} project={project} employee={employee} onChange={load} />
+        </>
       )}
-      {IS_NOMINA_ELIGIBLE(employee.contractType) ? (
-        <PaymentsSection api={api} employee={employee} onChange={load} />
-      ) : (
-        <Card title={t('personnel.detail.payments.title')}>
-          <p className="text-sm text-gray-500">{t('personnel.detail.payments.notEligible')}</p>
-        </Card>
+
+      {tab === 'socialSecurity' && (
+        <SocialSecuritySection api={api} employee={employee} onChange={load} />
       )}
-      {IS_LABORAL(employee.contractType) ? (
-        employee.status === 'activo' ? (
-          <SeveranceSection api={api} employee={employee} onChange={load} />
+
+      {tab === 'payroll' && (
+        <>
+          {IS_NOMINA_ELIGIBLE(employee.contractType) ? (
+            <LeavesSection api={api} employee={employee} />
+          ) : (
+            <Card title={t('personnel.detail.leaves.title')}>
+              <p className="text-sm text-gray-500">{t('personnel.detail.payments.notEligible')}</p>
+            </Card>
+          )}
+          {IS_NOMINA_ELIGIBLE(employee.contractType) ? (
+            <DeductionsSection api={api} employee={employee} />
+          ) : (
+            <Card title={t('personnel.detail.deductions.title')}>
+              <p className="text-sm text-gray-500">{t('personnel.detail.payments.notEligible')}</p>
+            </Card>
+          )}
+          {IS_NOMINA_ELIGIBLE(employee.contractType) ? (
+            <PaymentsSection api={api} employee={employee} onChange={load} />
+          ) : (
+            <Card title={t('personnel.detail.payments.title')}>
+              <p className="text-sm text-gray-500">{t('personnel.detail.payments.notEligible')}</p>
+            </Card>
+          )}
+        </>
+      )}
+
+      {tab === 'severance' && (
+        IS_LABORAL(employee.contractType) ? (
+          employee.status === 'activo' ? (
+            <SeveranceSection api={api} employee={employee} onChange={load} />
+          ) : (
+            <SeveranceSummary api={api} employee={employee} onChange={load} />
+          )
         ) : (
-          <SeveranceSummary api={api} employee={employee} onChange={load} />
+          <Card title={t('personnel.detail.severance.title')}>
+            <p className="text-sm text-gray-500">{t('personnel.detail.severance.notEligible')}</p>
+          </Card>
         )
-      ) : (
-        <Card title={t('personnel.detail.severance.title')}>
-          <p className="text-sm text-gray-500">{t('personnel.detail.severance.notEligible')}</p>
-        </Card>
       )}
-      <Can module="hseq" action="view">
-        <HseqRecordsSection projectId={projectId} employeeId={employee.id} lockEmployee title={t('personnel.detail.hseq.title')} />
-      </Can>
+
+      {tab === 'hseq' && (
+        <Can module="hseq" action="view">
+          <HseqRecordsSection projectId={projectId} employeeId={employee.id} lockEmployee title={t('personnel.detail.hseq.title')} />
+        </Can>
+      )}
     </div>
   );
 }
@@ -115,6 +173,53 @@ const IS_NOMINA_ELIGIBLE = (t) => IS_LABORAL(t) || t === 'aprendizaje';
 // no tiene sentido calcularle "valor total = salario x días" (ver ContractValueHelper más abajo).
 const IS_TOTAL_CONTRACT_VALUE = (t) => ['prestacion_servicios', 'subcontratista_natural', 'subcontratista_juridica'].includes(t);
 
+// % de expediente completo (encabezado fijo, ver la especificación) — campos que en la práctica se
+// piden para cualquier trabajador activo, sea cual sea su tipo de contrato; no incluye los que solo
+// aplican a algunos (p. ej. pensión no aplica a aprendizaje). Cálculo solo en el cliente a partir de
+// lo que ya trae la ficha (employee), sin llamada aparte al backend.
+const COMPLETENESS_FIELDS = [
+  'documentType', 'documentNumber', 'address', 'city', 'phone', 'email',
+  'epsName', 'arlName', 'cedulaFilePath', 'emergencyContactName', 'emergencyContactPhone',
+  'bankAccountNumber', 'birthDate',
+];
+function computeCompleteness(employee) {
+  const filled = COMPLETENESS_FIELDS.filter((f) => employee[f] !== null && employee[f] !== undefined && employee[f] !== '').length;
+  return Math.round((filled / COMPLETENESS_FIELDS.length) * 100);
+}
+
+// Requisitos heredados del cargo del catálogo (Fase 1e, "heredados en la asignación") — lo arma
+// employeeController.js#get en positionRequirementsChecklist comparando contra EmployeeCertification.
+// EPP no se marca cumplido/no-cumplido acá: su entrega se registra en HSEQ, no en Personal.
+function PositionRequirementsCard({ checklist }) {
+  const { t } = useTranslation();
+  const groups = [
+    { key: 'exams', label: t('personnel.positions.requiredExams'), items: checklist.exams },
+    { key: 'courses', label: t('personnel.positions.requiredCourses'), items: checklist.courses },
+    { key: 'documents', label: t('personnel.positions.requiredDocuments'), items: checklist.documents },
+    { key: 'epp', label: t('personnel.positions.requiredEpp'), items: checklist.epp },
+  ].filter((g) => g.items.length);
+  if (!groups.length) return null;
+  return (
+    <Card title={t('personnel.positions.inheritedRequirements')}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+        {groups.map((g) => (
+          <div key={g.key}>
+            <div className="text-gray-500 mb-1">{g.label}</div>
+            <ul className="space-y-1">
+              {g.items.map((item, i) => (
+                <li key={i} className="flex items-center gap-1.5">
+                  {item.met === null ? <Badge color="gray">{t('personnel.positions.seeHseq')}</Badge> : <Badge color={item.met ? 'green' : 'red'}>{item.met ? t('personnel.positions.met') : t('personnel.positions.pending')}</Badge>}
+                  <span>{item.name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 function BasicDataSection({ api, employee, onChange }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -122,15 +227,17 @@ function BasicDataSection({ api, employee, onChange }) {
   const [cedulaFile, setCedulaFile] = useState(null);
   const [contractTypes, setContractTypes] = useState([]);
   const [laborParams, setLaborParams] = useState(null);
+  const [positions, setPositions] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => { employeeContractsApi.contractTypes().then(setContractTypes); }, []);
   useEffect(() => { laborParamsApi.current().then(setLaborParams).catch(() => {}); }, []);
+  useEffect(() => { positionsApi.list().then(setPositions); }, []);
 
   const startEdit = () => {
     setForm({
       name: employee.name || '', entryDate: employee.entryDate || '',
-      position: employee.position || '', salaryValue: employee.salaryValue || '', dedicationHours: employee.dedicationHours || '',
+      position: employee.position || '', positionId: employee.positionId || '', salaryValue: employee.salaryValue || '', dedicationHours: employee.dedicationHours || '',
       documentType: employee.documentType || '', documentNumber: employee.documentNumber || '',
       address: employee.address || '', city: employee.city || '', phone: employee.phone || '', email: employee.email || '', nationality: employee.nationality || 'Colombiana',
       contractType: employee.contractType || '', contractObject: employee.contractObject || '', contractEndDate: employee.contractEndDate || '',
@@ -172,6 +279,7 @@ function BasicDataSection({ api, employee, onChange }) {
       {!editing ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
           <div><span className="text-gray-500">{t('personnel.detail.position')}:</span> {employee.position}</div>
+          <div><span className="text-gray-500">{t('personnel.positions.catalogPosition')}:</span> {employee.positionCatalog?.name || '-'}</div>
           <div><span className="text-gray-500">{t('personnel.detail.entry')}:</span> {formatDate(employee.entryDate)}</div>
           <div><span className="text-gray-500">{t('personnel.detail.exit')}:</span> {formatDate(employee.exitDate) || '-'}</div>
           <div><span className="text-gray-500">{t('personnel.detail.salary')}:</span> {money(employee.salaryValue)}</div>
@@ -201,6 +309,10 @@ function BasicDataSection({ api, employee, onChange }) {
           <Input label={t('personnel.list.name')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           <Input label={t('personnel.list.entryDate')} type="date" value={form.entryDate} onChange={(e) => setForm({ ...form, entryDate: e.target.value })} required />
           <Input label={t('personnel.detail.position')} value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} />
+          <Select label={t('personnel.positions.catalogPosition')} value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })}>
+            <option value="">{t('personnel.positions.noCatalogPosition')}</option>
+            {positions.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </Select>
           <Input
             label={IS_TOTAL_CONTRACT_VALUE(form.contractType) ? t('personnel.list.totalContractValue') : t('personnel.list.salaryBase')}
             type="number" min="0" step="0.01" value={form.salaryValue} onChange={(e) => setForm({ ...form, salaryValue: e.target.value })}
@@ -266,6 +378,247 @@ function BasicDataSection({ api, employee, onChange }) {
           <div className="col-span-full"><ErrorText>{error}</ErrorText></div>
         </form>
       )}
+    </Card>
+  );
+}
+
+const GENDER_OPTIONS = ['masculino', 'femenino', 'otro'];
+const MARITAL_STATUS_OPTIONS = ['soltero', 'casado', 'union_libre', 'separado', 'viudo'];
+const EDUCATION_LEVEL_OPTIONS = ['primaria', 'bachillerato', 'tecnico', 'tecnologo', 'pregrado', 'posgrado'];
+const emptyBeneficiary = { name: '', relationship: '', birthDate: '' };
+
+// Expediente 360° (Fase 1d, ver la especificación): datos personales adicionales a los de
+// BasicDataSection (contacto de emergencia, núcleo familiar, cuenta bancaria, tallas, formación/
+// experiencia) + autorización de tratamiento de datos (Ley 1581 de 2012). Todo opcional/nullable:
+// nada de esto existía antes, así que ningún trabajador queda "incompleto" por no tenerlo aún.
+function PersonalFileSection({ api, employee, onChange }) {
+  const { t } = useTranslation();
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState(null);
+  const [error, setError] = useState('');
+
+  const startEdit = () => {
+    setForm({
+      emergencyContactName: employee.emergencyContactName || '', emergencyContactPhone: employee.emergencyContactPhone || '', emergencyContactRelationship: employee.emergencyContactRelationship || '',
+      birthDate: employee.birthDate || '', gender: employee.gender || '', maritalStatus: employee.maritalStatus || '', educationLevel: employee.educationLevel || '',
+      bankName: employee.bankName || '', bankAccountType: employee.bankAccountType || '', bankAccountNumber: employee.bankAccountNumber || '',
+      clothingSize: employee.clothingSize || '', shoeSize: employee.shoeSize || '',
+      education: employee.education || '', experience: employee.experience || '',
+      beneficiaries: employee.beneficiaries?.length ? employee.beneficiaries : [],
+      dataProcessingAuthorized: employee.dataProcessingAuthorized || false,
+    });
+    setError('');
+    setEditing(true);
+  };
+
+  const save = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.employees.update(employee.id, form);
+      setEditing(false);
+      onChange();
+    } catch (err) {
+      setError(extractError(err));
+    }
+  };
+
+  const addBeneficiary = () => setForm({ ...form, beneficiaries: [...form.beneficiaries, { ...emptyBeneficiary }] });
+  const updateBeneficiary = (i, field, value) => {
+    const next = [...form.beneficiaries];
+    next[i] = { ...next[i], [field]: value };
+    setForm({ ...form, beneficiaries: next });
+  };
+  const removeBeneficiary = (i) => setForm({ ...form, beneficiaries: form.beneficiaries.filter((_, idx) => idx !== i) });
+
+  return (
+    <Card title={t('personnel.detail.personalFile.title')} actions={
+      <Can module="personal" action="edit">
+        <Button variant="secondary" onClick={() => (editing ? setEditing(false) : startEdit())}>
+          {editing ? t('common.cancel') : t('common.edit')}
+        </Button>
+      </Can>
+    }>
+      {!editing ? (
+        <div className="space-y-4 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div><span className="text-gray-500">{t('personnel.detail.personalFile.emergencyContact')}:</span> {employee.emergencyContactName || '-'}{employee.emergencyContactPhone ? ` (${employee.emergencyContactPhone})` : ''}</div>
+            <div><span className="text-gray-500">{t('personnel.detail.personalFile.emergencyContactRelationship')}:</span> {employee.emergencyContactRelationship || '-'}</div>
+            <div><span className="text-gray-500">{t('personnel.detail.personalFile.birthDate')}:</span> {formatDate(employee.birthDate) || '-'}</div>
+            <div><span className="text-gray-500">{t('personnel.detail.personalFile.gender')}:</span> {employee.gender ? t(`personnel.detail.personalFile.genderOptions.${employee.gender}`, employee.gender) : '-'}</div>
+            <div><span className="text-gray-500">{t('personnel.detail.personalFile.maritalStatus')}:</span> {employee.maritalStatus ? t(`personnel.detail.personalFile.maritalStatusOptions.${employee.maritalStatus}`, employee.maritalStatus) : '-'}</div>
+            <div><span className="text-gray-500">{t('personnel.detail.personalFile.educationLevel')}:</span> {employee.educationLevel ? t(`personnel.detail.personalFile.educationLevelOptions.${employee.educationLevel}`, employee.educationLevel) : '-'}</div>
+            <div><span className="text-gray-500">{t('personnel.detail.personalFile.bankAccount')}:</span> {employee.bankName ? `${employee.bankName} — ${employee.bankAccountType ? t(`personnel.detail.personalFile.bankAccountTypeOptions.${employee.bankAccountType}`) : ''} ${employee.bankAccountNumber || ''}` : '-'}</div>
+            <div><span className="text-gray-500">{t('personnel.detail.personalFile.sizes')}:</span> {employee.clothingSize || employee.shoeSize ? `${employee.clothingSize || '-'} / ${employee.shoeSize || '-'}` : '-'}</div>
+          </div>
+          {employee.education && <div><span className="text-gray-500">{t('personnel.detail.personalFile.education')}:</span> {employee.education}</div>}
+          {employee.experience && <div><span className="text-gray-500">{t('personnel.detail.personalFile.experience')}:</span> {employee.experience}</div>}
+          <div>
+            <span className="text-gray-500 block mb-1">{t('personnel.detail.personalFile.beneficiaries')}:</span>
+            {employee.beneficiaries?.length ? (
+              <ul className="list-disc pl-5">
+                {employee.beneficiaries.map((b, i) => (
+                  <li key={i}>{b.name} {b.relationship ? `— ${b.relationship}` : ''} {b.birthDate ? `(${formatDate(b.birthDate)})` : ''}</li>
+                ))}
+              </ul>
+            ) : <span className="text-gray-400">{t('common.noResults')}</span>}
+          </div>
+          <div className="flex items-center gap-2 pt-2 border-t">
+            <Badge color={employee.dataProcessingAuthorized ? 'green' : 'gray'}>
+              {employee.dataProcessingAuthorized ? t('personnel.detail.personalFile.dataAuthorized') : t('personnel.detail.personalFile.dataNotAuthorized')}
+            </Badge>
+            {employee.dataProcessingAuthorized && employee.dataProcessingAuthorizedAt && (
+              <span className="text-xs text-gray-500">{t('personnel.detail.personalFile.dataAuthorizedAt')}: {formatDate(employee.dataProcessingAuthorizedAt)}</span>
+            )}
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={save} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <Input label={t('personnel.detail.personalFile.emergencyContact')} value={form.emergencyContactName} onChange={(e) => setForm({ ...form, emergencyContactName: e.target.value })} />
+            <Input label={t('personnel.detail.phone')} value={form.emergencyContactPhone} onChange={(e) => setForm({ ...form, emergencyContactPhone: e.target.value })} />
+            <Input label={t('personnel.detail.personalFile.emergencyContactRelationship')} value={form.emergencyContactRelationship} onChange={(e) => setForm({ ...form, emergencyContactRelationship: e.target.value })} />
+            <Input label={t('personnel.detail.personalFile.birthDate')} type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} />
+            <Select label={t('personnel.detail.personalFile.gender')} value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}>
+              <option value="">-</option>
+              {GENDER_OPTIONS.map((g) => <option key={g} value={g}>{t(`personnel.detail.personalFile.genderOptions.${g}`)}</option>)}
+            </Select>
+            <Select label={t('personnel.detail.personalFile.maritalStatus')} value={form.maritalStatus} onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })}>
+              <option value="">-</option>
+              {MARITAL_STATUS_OPTIONS.map((m) => <option key={m} value={m}>{t(`personnel.detail.personalFile.maritalStatusOptions.${m}`)}</option>)}
+            </Select>
+            <Select label={t('personnel.detail.personalFile.educationLevel')} value={form.educationLevel} onChange={(e) => setForm({ ...form, educationLevel: e.target.value })}>
+              <option value="">-</option>
+              {EDUCATION_LEVEL_OPTIONS.map((lvl) => <option key={lvl} value={lvl}>{t(`personnel.detail.personalFile.educationLevelOptions.${lvl}`)}</option>)}
+            </Select>
+            <Input label={t('personnel.detail.personalFile.bankName')} value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} />
+            <Select label={t('personnel.detail.personalFile.bankAccountType')} value={form.bankAccountType} onChange={(e) => setForm({ ...form, bankAccountType: e.target.value })}>
+              <option value="">-</option>
+              <option value="ahorros">{t('personnel.detail.personalFile.bankAccountTypeOptions.ahorros')}</option>
+              <option value="corriente">{t('personnel.detail.personalFile.bankAccountTypeOptions.corriente')}</option>
+            </Select>
+            <Input label={t('personnel.detail.personalFile.bankAccountNumber')} value={form.bankAccountNumber} onChange={(e) => setForm({ ...form, bankAccountNumber: e.target.value })} />
+            <Input label={t('personnel.detail.personalFile.clothingSize')} value={form.clothingSize} onChange={(e) => setForm({ ...form, clothingSize: e.target.value })} />
+            <Input label={t('personnel.detail.personalFile.shoeSize')} value={form.shoeSize} onChange={(e) => setForm({ ...form, shoeSize: e.target.value })} />
+          </div>
+          <label className="block text-sm">
+            <span className="text-gray-700">{t('personnel.detail.personalFile.education')}</span>
+            <textarea className="mt-1 w-full border border-gray-300 rounded px-2 py-1.5 text-sm" rows={2} value={form.education} onChange={(e) => setForm({ ...form, education: e.target.value })} />
+          </label>
+          <label className="block text-sm">
+            <span className="text-gray-700">{t('personnel.detail.personalFile.experience')}</span>
+            <textarea className="mt-1 w-full border border-gray-300 rounded px-2 py-1.5 text-sm" rows={2} value={form.experience} onChange={(e) => setForm({ ...form, experience: e.target.value })} />
+          </label>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-sm text-gray-700">{t('personnel.detail.personalFile.beneficiaries')}</span>
+              <Button type="button" variant="secondary" onClick={addBeneficiary}>{t('common.add', '+ Agregar')}</Button>
+            </div>
+            {form.beneficiaries.map((b, i) => (
+              <div key={i} className="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-2 items-end">
+                <Input label={t('personnel.list.name')} value={b.name} onChange={(e) => updateBeneficiary(i, 'name', e.target.value)} />
+                <Input label={t('personnel.detail.personalFile.emergencyContactRelationship')} value={b.relationship} onChange={(e) => updateBeneficiary(i, 'relationship', e.target.value)} />
+                <Input label={t('personnel.detail.personalFile.birthDate')} type="date" value={b.birthDate} onChange={(e) => updateBeneficiary(i, 'birthDate', e.target.value)} />
+                <Button type="button" variant="danger" onClick={() => removeBeneficiary(i)}>{t('common.remove')}</Button>
+              </div>
+            ))}
+          </div>
+
+          <label className="flex items-center gap-2 text-sm pt-2 border-t">
+            <input type="checkbox" checked={form.dataProcessingAuthorized} onChange={(e) => setForm({ ...form, dataProcessingAuthorized: e.target.checked })} />
+            {t('personnel.detail.personalFile.dataAuthorizationCheckbox')}
+          </label>
+
+          <Button type="submit">{t('common.save')}</Button>
+          <ErrorText>{error}</ErrorText>
+        </form>
+      )}
+    </Card>
+  );
+}
+
+// Licencias/cursos con vencimiento (alturas, CONTE, licencia de conducción, etc.) — ver
+// models/EmployeeCertification.js. Semáforo igual al del Tablero de Personal: rojo si ya venció,
+// amarillo si vence en <=30 días.
+function CertificationsSection({ api, employee }) {
+  const { t } = useTranslation();
+  const [items, setItems] = useState([]);
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState({ name: '', issueDate: '', expiryDate: '', notes: '' });
+  const [file, setFile] = useState(null);
+  const [error, setError] = useState('');
+
+  const load = () => api.certifications.list(employee.id).then(setItems);
+  useEffect(() => { load(); }, [employee.id]);
+
+  const [submit, submitting] = useSubmitGuard(async (e) => {
+    e.preventDefault();
+    setError('');
+    if (!form.name.trim()) { setError(t('personnel.detail.certifications.nameRequired')); return; }
+    try {
+      const fd = new FormData();
+      Object.entries(form).forEach(([k, v]) => { if (v) fd.append(k, v); });
+      if (file) fd.append('file', file);
+      await api.certifications.create(employee.id, fd);
+      setForm({ name: '', issueDate: '', expiryDate: '', notes: '' });
+      setFile(null);
+      setAdding(false);
+      load();
+    } catch (err) {
+      setError(extractError(err));
+    }
+  });
+
+  const remove = async (id) => {
+    if (!window.confirm(t('common.delete') + '?')) return;
+    await api.certifications.remove(employee.id, id);
+    load();
+  };
+
+  const expiryBadge = (expiryDate) => {
+    if (!expiryDate) return null;
+    const days = Math.round((new Date(expiryDate) - new Date()) / 86400000);
+    if (days < 0) return <Badge color="red">{t('personnel.detail.certifications.expired')}</Badge>;
+    if (days <= 30) return <Badge color="yellow">{t('personnel.detail.certifications.expiresIn', { count: days })}</Badge>;
+    return null;
+  };
+
+  return (
+    <Card title={t('personnel.detail.certifications.title')} actions={
+      <Can module="personal" action="edit">
+        <Button variant="secondary" onClick={() => setAdding(!adding)}>{adding ? t('common.cancel') : t('common.add', '+ Agregar')}</Button>
+      </Can>
+    }>
+      {adding && (
+        <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 pb-4 border-b">
+          <Input label={t('personnel.detail.certifications.name')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+          <Input label={t('personnel.detail.certifications.issueDate')} type="date" value={form.issueDate} onChange={(e) => setForm({ ...form, issueDate: e.target.value })} />
+          <Input label={t('personnel.detail.certifications.expiryDate')} type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
+          <Input label={t('personnel.detail.certifications.file')} type="file" onChange={(e) => setFile(e.target.files[0])} />
+          <Input label={t('common.notes', 'Notas')} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="lg:col-span-3" />
+          <Button type="submit" disabled={submitting}>{t('common.save')}</Button>
+          <div className="col-span-full"><ErrorText>{error}</ErrorText></div>
+        </form>
+      )}
+      {items.length ? (
+        <Table columns={[t('personnel.detail.certifications.name'), t('personnel.detail.certifications.issueDate'), t('personnel.detail.certifications.expiryDate'), '', t('common.actions')]}>
+          {items.map((c) => (
+            <tr key={c.id}>
+              <td className="px-3 py-2">{c.name}</td>
+              <td className="px-3 py-2">{formatDate(c.issueDate) || '-'}</td>
+              <td className="px-3 py-2">{formatDate(c.expiryDate) || '-'}</td>
+              <td className="px-3 py-2">{expiryBadge(c.expiryDate)}</td>
+              <td className="px-3 py-2 text-right space-x-2">
+                {c.filePath && <a className="text-blue-600 hover:underline" href={fileUrl(c.filePath)} target="_blank" rel="noreferrer">{t('common.view')}</a>}
+                <Can module="personal" action="delete">
+                  <button type="button" className="text-red-600 hover:underline" onClick={() => remove(c.id)}>{t('common.delete')}</button>
+                </Can>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      ) : <p className="text-sm text-gray-500">{t('common.noResults')}</p>}
     </Card>
   );
 }

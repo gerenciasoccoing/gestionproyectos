@@ -10,5 +10,6 @@ router.use(authenticate);
 
 router.get('/', companySettingsController.get);
 router.put('/', requirePermission('admin', 'edit'), upload.single('logo'), companySettingsController.update);
+router.post('/personnel-setup', requirePermission('personal', 'edit'), companySettingsController.completePersonnelSetup);
 
 module.exports = router;

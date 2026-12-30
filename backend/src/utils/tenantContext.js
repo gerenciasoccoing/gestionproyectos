@@ -34,12 +34,20 @@ async function runWithCompany(companyId, fn) {
 // 'finish'/'close'), no según cuándo se resuelve la función que arma req.user — por eso no puede
 // usar el sequelize.transaction() manejado de runWithCompany (que haría commit apenas terminara esa
 // función, mucho antes de que la petición realmente termine).
-function runInTransactionContext(companyId, transaction, fn) {
-  return storage.run({ companyId, transaction }, fn);
+// userId es opcional (4to parámetro, no rompe ninguno de los ~25 llamadores existentes que no lo
+// pasan: scripts/migraciones no tienen un usuario actuando, quedan con userId null, que es
+// correcto — ver auditLogService.js, que lo usa para dejar en null el autor de un cambio hecho por
+// un script en vez de por una petición HTTP real).
+function runInTransactionContext(companyId, transaction, fn, userId) {
+  return storage.run({ companyId, transaction, userId: userId || null }, fn);
 }
 
 function getCurrentCompanyId() {
   return storage.getStore()?.companyId || null;
+}
+
+function getCurrentUserId() {
+  return storage.getStore()?.userId || null;
 }
 
 function getCurrentTransaction() {
@@ -64,6 +72,7 @@ module.exports = {
   runWithCompany,
   runInTransactionContext,
   getCurrentCompanyId,
+  getCurrentUserId,
   getCurrentTransaction,
   getCurrentStore,
   runWithStore,
